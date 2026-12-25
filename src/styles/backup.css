@@ -1,0 +1,50 @@
+@layer components {
+  progress {
+    inline-size: 100%;
+    accent-color: var(--color-accent);
+  }
+
+  /* Fokus dipindahkan ke judul saat dialog berganti langkah; bukan elemen interaktif. */
+  .dialog h1:focus {
+    outline: none;
+  }
+
+  .section > .field > select {
+    justify-self: start;
+  }
+
+  .count-table {
+    inline-size: 100%;
+    border-collapse: collapse;
+
+    :is(th, td) {
+      padding: var(--space-2);
+      border-block-end: 1px solid var(--color-border);
+      font-weight: normal;
+      text-align: start;
+    }
+
+    thead th {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
+
+    :is(th, td):not(:first-child) {
+      font-variant-numeric: tabular-nums;
+      text-align: end;
+    }
+  }
+
+  .integrity-result {
+    display: grid;
+    justify-items: start;
+    gap: var(--space-3);
+  }
+
+  .issue-list {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding-inline-start: var(--space-4);
+  }
+}

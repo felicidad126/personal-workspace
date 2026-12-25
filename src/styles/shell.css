@@ -1,0 +1,257 @@
+/* Lebar 48rem adalah batas antara drawer dan sidebar tetap; sama dengan app/shell.ts. */
+@layer components {
+  /* Pesan startup baru muncul bila pembukaan data memang lambat. */
+  .startup {
+    animation: startup-appear 0s 400ms both;
+  }
+
+  @keyframes startup-appear {
+    from {
+      visibility: hidden;
+    }
+  }
+
+  .skip-link {
+    position: fixed;
+    inset: var(--space-2) auto auto var(--space-2);
+    z-index: 3;
+    padding: var(--space-3) var(--space-4);
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-weight: 600;
+
+    &:not(:focus) {
+      inline-size: 1px;
+      block-size: 1px;
+      padding: 0;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+  }
+
+  .shell {
+    min-block-size: 100dvh;
+  }
+
+  .shell-main {
+    /* Tinggi bilah atas, untuk elemen lain yang ikut menempel di bawahnya. */
+    --sticky-top: 3.5rem;
+
+    min-inline-size: 0;
+  }
+
+  .topbar {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 2;
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 3.5rem;
+    padding-inline: var(--space-2);
+    background: var(--color-bg);
+  }
+
+  .workspace-name {
+    min-inline-size: 0;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .sidebar-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-2);
+    min-block-size: 3.5rem;
+    padding-inline-start: var(--space-3);
+  }
+
+  .nav-list {
+    display: grid;
+    gap: var(--space-1);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    a {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      min-block-size: 2.75rem;
+      padding-inline: var(--space-3);
+      border-radius: var(--radius-sm);
+      color: var(--color-text);
+      text-decoration: none;
+
+      .icon {
+        color: var(--color-text-muted);
+      }
+
+      &:hover {
+        background: var(--color-accent-soft);
+      }
+
+      &[aria-current="page"] {
+        background: var(--color-accent-soft);
+        font-weight: 600;
+
+        .icon {
+          color: var(--color-accent);
+        }
+      }
+    }
+  }
+
+  .search-button {
+    display: flex;
+    align-items: center;
+    gap: var(--space-3);
+    inline-size: 100%;
+    min-block-size: 2.75rem;
+    margin-block-end: var(--space-2);
+    padding-inline: var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text);
+    cursor: pointer;
+
+    .icon {
+      color: var(--color-text-muted);
+    }
+
+    kbd {
+      margin-inline-start: auto;
+      color: var(--color-text-muted);
+      font-family: inherit;
+      font-size: var(--text-sm);
+    }
+
+    &:hover {
+      background: var(--color-accent-soft);
+    }
+  }
+
+  .topbar-title {
+    display: grid;
+    min-inline-size: 0;
+  }
+
+  .connection-note {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    line-height: 1.25;
+
+    .icon {
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+  }
+
+  .topbar-search {
+    margin-inline-start: auto;
+  }
+
+  .banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border-block: 1px solid var(--color-border-strong);
+    background: var(--color-surface);
+
+    p {
+      flex: 1 1 16rem;
+    }
+  }
+
+  .drawer {
+    inline-size: min(18rem, 100dvw - 4rem);
+    block-size: 100dvh;
+    max-inline-size: none;
+    max-block-size: none;
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: var(--color-surface);
+    color: var(--color-text);
+    overscroll-behavior: contain;
+
+    &::backdrop {
+      background: rgb(0 0 0 / 0.45);
+    }
+  }
+
+  .drawer-panel {
+    min-block-size: 100%;
+    box-sizing: border-box;
+    padding: 0 var(--space-2) var(--space-4);
+  }
+
+  @media (width < 48rem) {
+    .sidebar,
+    .sidebar-show {
+      display: none;
+    }
+  }
+
+  @media (width >= 48rem) {
+    .drawer-open {
+      display: none;
+    }
+
+    .shell:not([data-collapsed]) {
+      display: grid;
+      grid-template-columns: 16rem 1fr;
+
+      .shell-main {
+        --sticky-top: 0;
+      }
+
+      .topbar {
+        display: none;
+      }
+    }
+
+    .shell[data-collapsed] .sidebar {
+      display: none;
+    }
+
+    .sidebar {
+      position: sticky;
+      inset-block-start: 0;
+      box-sizing: border-box;
+      block-size: 100dvh;
+      padding: 0 var(--space-2) var(--space-4);
+      border-inline-end: 1px solid var(--color-border);
+      background: var(--color-surface);
+      overflow-y: auto;
+
+      .connection-note:has(span) {
+        padding: var(--space-4) var(--space-3);
+      }
+    }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .drawer[open] {
+      animation: drawer-slide 180ms ease-out;
+    }
+
+    @keyframes drawer-slide {
+      from {
+        translate: -100% 0;
+      }
+    }
+  }
+}

@@ -1,0 +1,174 @@
+@layer components {
+  .task-section {
+    display: grid;
+    gap: var(--space-4);
+    /* Kolom boleh lebih sempit dari judul tugas yang panjang. */
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .task-add {
+    display: flex;
+    gap: var(--space-2);
+
+    .input {
+      flex: 1;
+    }
+  }
+
+  .task-group {
+    summary {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-block-size: 2.75rem;
+      font-weight: 600;
+      cursor: pointer;
+
+      /* `display: flex` menghilangkan segitiga bawaan. */
+      &::before {
+        content: "";
+        inline-size: 0.4rem;
+        block-size: 0.4rem;
+        margin-inline: 0.2rem;
+        border: solid currentColor;
+        border-width: 0 2px 2px 0;
+        rotate: -45deg;
+      }
+
+      &::-webkit-details-marker {
+        display: none;
+      }
+    }
+
+    &[open] > summary::before {
+      rotate: 45deg;
+    }
+  }
+
+  .count {
+    color: var(--color-text-muted);
+    font-weight: 400;
+  }
+
+  .task-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    .task-list {
+      margin-inline-start: 2.75rem;
+    }
+  }
+
+  .task {
+    border-block-start: 1px solid var(--color-border);
+
+    /* Baris di luar layar baru ditata saat digulir, agar ribuan tugas tetap cepat dibuka. */
+    &:nth-child(n + 25) {
+      content-visibility: auto;
+      contain-intrinsic-size: auto none auto 4rem;
+      /* Garis fokus berada di luar kotak elemennya. */
+      overflow-clip-margin: 0.25rem;
+
+      /* Safari belum mengenal `overflow-clip-margin`. */
+      @supports not (overflow-clip-margin: 0.25rem) {
+        :focus-visible {
+          outline-offset: -2px;
+        }
+      }
+    }
+  }
+
+  .task-row {
+    display: flex;
+    align-items: start;
+  }
+
+  .task-check {
+    display: grid;
+    place-items: center;
+    flex: none;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    cursor: pointer;
+  }
+
+  .task-checkbox {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    margin: 0;
+    cursor: inherit;
+  }
+
+  .task-body {
+    display: grid;
+    flex: 1;
+    min-inline-size: 0;
+    padding-block: var(--space-2);
+  }
+
+  .task-title {
+    box-sizing: border-box;
+    inline-size: 100%;
+    min-block-size: 1.75rem;
+    padding: 0.125rem var(--space-1);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text);
+    line-height: 1.5;
+    resize: none;
+    field-sizing: content;
+
+    &:hover {
+      background: var(--color-accent-soft);
+    }
+
+    &:focus {
+      background: var(--color-surface);
+    }
+
+    [data-status="done"] > .task-row &,
+    [data-status="cancelled"] > .task-row & {
+      color: var(--color-text-muted);
+      text-decoration: line-through;
+    }
+  }
+
+  .task-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
+    padding-inline: var(--space-1);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    overflow-wrap: anywhere;
+
+    /* Batas ukuran target sentuh WCAG 2.2. */
+    a {
+      min-block-size: 1.5rem;
+    }
+  }
+
+  [data-overdue],
+  [data-priority="urgent"] {
+    color: var(--color-danger);
+    font-weight: 600;
+  }
+
+  [data-priority="high"] {
+    color: var(--color-text);
+    font-weight: 600;
+  }
+
+  /* Di layar sempit, detail tetap terjangkau lewat menu. */
+  @media (width < 30rem) {
+    .task-detail-button {
+      display: none;
+    }
+
+    .task-list .task-list {
+      margin-inline-start: var(--space-6);
+    }
+  }
+}

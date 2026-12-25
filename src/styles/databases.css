@@ -1,0 +1,395 @@
+@layer components {
+  .database-page {
+    /* Tabel memakai lebar layar; kolomnya digulir di dalam wadahnya sendiri. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-4);
+    max-inline-size: 90rem;
+  }
+
+  .table-tools {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+
+    /* Setelah turun baris, kelompok kedua sejajar dengan yang pertama. */
+    @media (width < 48rem) {
+      > .bar-end {
+        margin-inline-start: 0;
+      }
+    }
+  }
+
+  .table-scroller {
+    --first-column: 16rem;
+    --wide-column: 16rem;
+    --narrow-column: 10rem;
+
+    /* Tinggi dibatasi agar judul kolom dapat menempel dan bilah gulirnya selalu terlihat. */
+    max-block-size: max(20rem, 100dvh - 17rem);
+    overflow: auto;
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    /* Sel yang difokuskan tidak tertutup judul dan kolom yang menempel. */
+    scroll-padding: 2.75rem 0 0 var(--first-column);
+    overscroll-behavior-x: contain;
+
+    @media (width < 48rem) {
+      /*
+       * Pada layar 360 px setiap sel muat di samping kolom pertama, dan angka di kolom kedua
+       * langsung terbaca utuh: 45.000 yang terpotong terlihat seperti 45.00.
+       */
+      --first-column: 9rem;
+      --wide-column: 11rem;
+      --narrow-column: 8.5rem;
+    }
+  }
+
+  /*
+   * Setiap baris adalah kotak mandiri, bukan bagian dari layout tabel. Dengan begitu mengubah
+   * satu sel tidak menghitung ulang ribuan baris lain. Kolom tetap sejajar karena lebar sel
+   * hanya ditentukan tipe dan urutan kolomnya, bukan isinya.
+   */
+  .data-table {
+    &,
+    thead,
+    tbody {
+      display: block;
+    }
+
+    inline-size: max-content;
+    min-inline-size: 100%;
+
+    tr {
+      display: flex;
+      inline-size: max-content;
+      min-inline-size: 100%;
+    }
+
+    /* Baris di luar layar dilewati sampai digulir; isinya tetap dapat dicari dan dibaca. */
+    tbody tr:nth-child(n + 25) {
+      content-visibility: auto;
+      contain-intrinsic-block-size: auto 2.75rem;
+    }
+
+    :is(th, td) {
+      flex: 1 0 auto;
+      box-sizing: border-box;
+      inline-size: 11rem;
+      min-block-size: 2.75rem;
+      padding: 0 var(--space-3);
+      border-block-end: 1px solid var(--color-border);
+      background: var(--color-surface);
+      font-weight: 400;
+      line-height: 2.6875rem;
+      text-align: start;
+
+      &:is([data-type="number"], [data-type="date"], [data-type="checkbox"]) {
+        inline-size: var(--narrow-column);
+      }
+
+      &:is([data-type="text"], [data-type="url"], [data-type="multi_select"]) {
+        inline-size: var(--wide-column);
+      }
+
+      &:nth-child(2) {
+        inline-size: var(--first-column);
+      }
+
+      &:first-child {
+        flex-grow: 0;
+        inline-size: 2.75rem;
+        padding: 0;
+      }
+
+      &:focus-visible {
+        outline-offset: -2px;
+      }
+    }
+
+    tbody tr:last-child > * {
+      border-block-end: 0;
+    }
+
+    thead {
+      position: sticky;
+      inset-block-start: 0;
+      z-index: 2;
+    }
+
+    thead th {
+      scroll-margin-block-start: -2.75rem;
+      padding: 0;
+      background: var(--color-bg);
+    }
+
+    /*
+     * Kolom pertama menandai barisnya, jadi tetap terlihat saat digulir ke samping. Margin
+     * negatif mencegah tabel bergulir saat sel yang sudah menempel itu difokuskan.
+     */
+    :is(th, td):nth-child(2) {
+      position: sticky;
+      scroll-margin-inline-start: calc(-1 * var(--first-column));
+      inset-inline-start: 0;
+      z-index: 1;
+      border-inline-end: 1px solid var(--color-border);
+    }
+
+    .cell:is(th, td) {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      cursor: text;
+
+      &[data-type="number"] {
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+      }
+
+      &:is([data-type="select"], [data-type="multi_select"]) {
+        cursor: pointer;
+      }
+
+      &[data-editing] {
+        overflow: visible;
+        padding: var(--space-1);
+        line-height: 1.5;
+        white-space: normal;
+
+        .input {
+          inline-size: 100%;
+          min-block-size: 2.25rem;
+          padding-inline: calc(var(--space-2) - 1px);
+          text-align: inherit;
+        }
+
+        textarea {
+          max-block-size: 12rem;
+          padding-block: 0.3125rem;
+          resize: none;
+        }
+
+        .field-hint {
+          padding: var(--space-1) var(--space-2);
+          text-align: start;
+        }
+      }
+    }
+
+    tbody th {
+      font-weight: 600;
+    }
+  }
+
+  .column-button {
+    display: flex;
+    align-items: center;
+    gap: var(--space-1);
+    inline-size: 100%;
+    block-size: 2.6875rem;
+    padding: 0 var(--space-3);
+    border: 0;
+    background: none;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+    text-align: start;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-accent-soft);
+      color: var(--color-text);
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+
+    > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    [data-type="number"] > & {
+      justify-content: end;
+    }
+
+    [data-sort] > & {
+      color: var(--color-text);
+
+      &::after {
+        content: "↑" / "";
+      }
+    }
+
+    [data-sort="desc"] > &::after {
+      content: "↓" / "";
+    }
+  }
+
+  .row-button {
+    display: grid;
+    place-items: center;
+    inline-size: 100%;
+    block-size: 2.6875rem;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-accent-soft);
+      color: var(--color-text);
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+
+  .cell-check {
+    display: flex;
+    align-items: center;
+    block-size: 2.6875rem;
+    cursor: pointer;
+
+    input {
+      inline-size: 1.125rem;
+      block-size: 1.125rem;
+      margin: 0;
+    }
+  }
+
+  .chip {
+    display: inline-block;
+    padding: 0.125rem var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-accent-soft);
+    font-size: var(--text-sm);
+    line-height: 1.5;
+    vertical-align: middle;
+
+    & + & {
+      margin-inline-start: var(--space-1);
+    }
+  }
+
+  /* Petunjuk tombol tidak berguna tanpa keyboard fisik. */
+  .keyboard-help {
+    @media (hover: none) {
+      display: none;
+    }
+  }
+
+  .option-group {
+    display: grid;
+    max-block-size: 50dvh;
+    overflow-y: auto;
+
+    label {
+      inline-size: auto;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .option-fields {
+    display: grid;
+    /* Kolom isian boleh lebih sempit dari lebar bawaannya, agar tombolnya tidak terdorong. */
+    grid-template-columns: minmax(0, 1fr);
+    gap: var(--space-2);
+    min-inline-size: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      padding: 0;
+      font-weight: 600;
+    }
+
+    ul {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      display: flex;
+    }
+
+    .input {
+      flex: 1;
+    }
+  }
+
+  .option-fields .icon-button[aria-disabled="true"],
+  .column-rows .icon-button[aria-disabled="true"] {
+    background: none;
+    opacity: 0.4;
+    cursor: default;
+  }
+
+  .view-rules {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .view-rule {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto;
+    gap: var(--space-2);
+
+    /* Nilai pembanding menempati baris sendiri di bawah kolom dan syaratnya. */
+    > .icon-button {
+      grid-area: 1 / 3;
+    }
+
+    > .icon-button ~ * {
+      grid-column: 1 / 3;
+    }
+
+    @media (width < 30rem) {
+      > :not(.icon-button) {
+        grid-column: 1 / 3;
+      }
+    }
+  }
+
+  .column-rows {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    li {
+      display: flex;
+      align-items: center;
+      border-block-start: 1px solid var(--color-border);
+    }
+
+    label {
+      display: flex;
+      flex: 1;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 var(--space-3);
+      min-inline-size: 0;
+      min-block-size: 2.75rem;
+      overflow-wrap: anywhere;
+      cursor: pointer;
+    }
+
+    input {
+      inline-size: 1.125rem;
+      block-size: 1.125rem;
+      margin: 0;
+    }
+  }
+}

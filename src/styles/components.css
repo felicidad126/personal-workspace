@@ -1,0 +1,461 @@
+@layer components {
+  .visually-hidden {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
+
+  .page {
+    display: grid;
+    gap: var(--space-6);
+    max-inline-size: 45rem;
+    margin-inline: auto;
+    padding: var(--space-6) var(--space-4) var(--space-8);
+  }
+
+  .page-header {
+    display: grid;
+    gap: var(--space-1);
+
+    p {
+      color: var(--color-text-muted);
+    }
+
+    /* Fokus dipindahkan ke judul saat berpindah halaman; bukan elemen interaktif. */
+    h1:focus {
+      outline: none;
+    }
+  }
+
+  .button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    justify-self: start;
+    gap: var(--space-1);
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-4);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text);
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-accent-soft);
+    }
+
+    &[data-variant="primary"] {
+      border-color: transparent;
+      background: var(--color-accent);
+      color: var(--color-on-accent);
+
+      &:hover {
+        background: var(--color-accent-hover);
+      }
+    }
+
+    &[data-variant="danger"] {
+      border-color: currentColor;
+      color: var(--color-danger);
+    }
+  }
+
+  .button-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-2);
+  }
+
+  .field {
+    display: grid;
+    gap: var(--space-1);
+
+    > span {
+      font-weight: 600;
+    }
+  }
+
+  .field-row {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(11rem, 100%), 1fr));
+    gap: var(--space-4);
+  }
+
+  .field-hint {
+    max-inline-size: 60ch;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+
+    /* Wadah pesan selalu ada, tetapi tidak menyisakan celah selama kosong. */
+    &:empty {
+      display: none;
+    }
+
+    &[data-invalid] {
+      color: var(--color-danger);
+    }
+  }
+
+  .input {
+    box-sizing: border-box;
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+    color: var(--color-text);
+
+    &[aria-invalid="true"] {
+      border-color: var(--color-danger);
+    }
+
+    &::placeholder {
+      color: var(--color-text-muted);
+      opacity: 1;
+    }
+
+    &:is(textarea) {
+      padding-block: var(--space-2);
+      resize: vertical;
+      field-sizing: content;
+
+      &[rows="1"] {
+        resize: none;
+      }
+    }
+  }
+
+  .filters {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--space-3);
+
+    @media (width < 30rem) {
+      > .input {
+        flex: 1;
+        padding-inline: var(--space-2) var(--space-1);
+        text-overflow: ellipsis;
+      }
+    }
+  }
+
+  .segmented {
+    display: flex;
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+
+    button {
+      min-block-size: 2.625rem;
+      padding-inline: var(--space-3);
+      border: 0;
+      border-radius: calc(var(--radius-sm) - 1px);
+      background: none;
+      color: var(--color-text);
+      cursor: pointer;
+
+      &:hover {
+        background: var(--color-accent-soft);
+      }
+
+      &[aria-pressed="true"] {
+        background: var(--color-accent);
+        color: var(--color-on-accent);
+        font-weight: 600;
+      }
+    }
+  }
+
+  .menu {
+    inset: auto;
+    min-inline-size: 12rem;
+    max-inline-size: calc(100dvw - 2rem);
+    margin: var(--space-1) 0;
+    padding: var(--space-1);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+
+    /* Hanya saat terbuka: WebKit menghitungnya juga untuk ribuan menu yang tertutup. */
+    &:popover-open {
+      /* Trigger adalah anchor implisit lewat `popovertarget`. */
+      position-area: block-end span-inline-end;
+      position-try-fallbacks:
+        flip-inline,
+        flip-block,
+        flip-block flip-inline;
+    }
+  }
+
+  .menu-item {
+    display: block;
+    inline-size: 100%;
+    min-block-size: 2.5rem;
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text);
+    text-align: start;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+
+    &:is(:hover, :focus-visible) {
+      background: var(--color-accent-soft);
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+
+    &[data-danger] {
+      color: var(--color-danger);
+    }
+
+    &[aria-checked="true"] {
+      font-weight: 600;
+
+      &::after {
+        content: " ✓" / "";
+      }
+    }
+
+    &[aria-disabled="true"] {
+      background: none;
+      opacity: 0.5;
+      cursor: default;
+    }
+  }
+
+  .dialog {
+    box-sizing: border-box;
+    inline-size: min(28rem, 100dvw - 2rem);
+    padding: var(--space-6);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+    overscroll-behavior: contain;
+
+    &::backdrop {
+      background: rgb(0 0 0 / 0.45);
+    }
+
+    h1 {
+      font-size: var(--text-lg);
+    }
+
+    &[open],
+    > form {
+      display: grid;
+      gap: var(--space-4);
+    }
+  }
+
+  /* Panel detail di sisi layar. */
+  .panel {
+    inline-size: min(32rem, 100dvw);
+    block-size: 100dvh;
+    max-block-size: none;
+    max-inline-size: none;
+    margin: 0 0 0 auto;
+    padding-block-start: 0;
+    border-block: 0;
+    border-inline-end: 0;
+    border-radius: 0;
+    align-content: start;
+
+    h2 {
+      font-size: var(--text-md);
+    }
+  }
+
+  .panel-header {
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 1;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding-block: var(--space-3);
+    background: var(--color-surface);
+  }
+
+  .panel-footer {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding-block-start: var(--space-4);
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .dialog-actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: end;
+    gap: var(--space-2);
+  }
+
+  .icon {
+    inline-size: 1.25rem;
+    block-size: 1.25rem;
+    flex: none;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.75;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .icon-button {
+    display: inline-grid;
+    place-items: center;
+    inline-size: 2.75rem;
+    block-size: 2.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-accent-soft);
+      color: var(--color-text);
+    }
+  }
+
+  .section {
+    display: grid;
+    gap: var(--space-4);
+    padding-block-start: var(--space-6);
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .empty-state {
+    display: grid;
+    gap: var(--space-2);
+    padding: var(--space-6);
+    border: 1px dashed var(--color-border-strong);
+    border-radius: var(--radius-md);
+
+    p {
+      max-inline-size: 60ch;
+      color: var(--color-text-muted);
+    }
+  }
+
+  .radio-group {
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      padding: 0;
+      font-weight: 600;
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: var(--space-3);
+      min-block-size: 2.75rem;
+      inline-size: fit-content;
+      padding-inline-end: var(--space-4);
+      cursor: pointer;
+    }
+
+    input {
+      inline-size: 1.125rem;
+      block-size: 1.125rem;
+      margin: 0;
+    }
+  }
+
+  .details {
+    display: grid;
+    gap: var(--space-4);
+    margin: 0;
+
+    dt {
+      color: var(--color-text-muted);
+      font-size: var(--text-sm);
+    }
+
+    dd {
+      margin: 0;
+      max-inline-size: 60ch;
+    }
+  }
+
+  /* Wadah tunggal di top layer; toast di dalamnya cukup ditumpuk dengan flex. */
+  .toast-region {
+    position: fixed;
+    inset: auto var(--space-4) var(--space-4) auto;
+    inline-size: min(24rem, 100vw - 2 * var(--space-4));
+    max-block-size: calc(100dvh - 2 * var(--space-4));
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    border: 0;
+    background: none;
+    overflow-y: auto;
+
+    ul {
+      display: flex;
+      flex-direction: column;
+      gap: var(--space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+  }
+
+  .toast {
+    display: flex;
+    align-items: start;
+    gap: var(--space-3);
+    padding: var(--space-3);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    color: var(--color-text);
+
+    p {
+      flex: 1;
+      min-inline-size: 0;
+      padding-block: var(--space-2);
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .toast-close {
+    min-block-size: 2.75rem;
+    padding-inline: var(--space-3);
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-accent);
+    font-weight: 600;
+    cursor: pointer;
+
+    &:hover {
+      background: var(--color-bg);
+    }
+
+    /* Wadah memotong outline yang keluar dari tepinya. */
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+}

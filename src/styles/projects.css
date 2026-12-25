@@ -1,0 +1,83 @@
+@layer components {
+  .color-dot {
+    display: inline-block;
+    flex: none;
+    inline-size: 0.75rem;
+    block-size: 0.75rem;
+    border-radius: 50%;
+    background: var(--dot-color);
+    forced-color-adjust: none;
+
+    &:not([data-color]) {
+      display: none;
+    }
+
+    &[data-color="red"] {
+      --dot-color: var(--project-red);
+    }
+
+    &[data-color="orange"] {
+      --dot-color: var(--project-orange);
+    }
+
+    &[data-color="yellow"] {
+      --dot-color: var(--project-yellow);
+    }
+
+    &[data-color="green"] {
+      --dot-color: var(--project-green);
+    }
+
+    &[data-color="blue"] {
+      --dot-color: var(--project-blue);
+    }
+
+    &[data-color="purple"] {
+      --dot-color: var(--project-purple);
+    }
+
+    /* Sejajar dengan baris pertama nama project di daftar. */
+    .note-item > & {
+      margin-block-start: 0.375rem;
+    }
+  }
+
+  .color-options {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-4);
+    margin: 0;
+    padding: 0;
+    border: 0;
+
+    legend {
+      padding: 0;
+      font-weight: 600;
+    }
+
+    label {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-block-size: 2.75rem;
+      cursor: pointer;
+    }
+
+    input {
+      inline-size: 1.125rem;
+      block-size: 1.125rem;
+      margin: 0;
+    }
+  }
+
+  .project-title {
+    overflow-wrap: anywhere;
+  }
+
+  .project-description {
+    max-inline-size: 65ch;
+    margin-block-start: var(--space-2);
+    white-space: pre-line;
+    overflow-wrap: anywhere;
+  }
+}

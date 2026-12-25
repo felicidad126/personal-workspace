@@ -1,0 +1,200 @@
+@layer components {
+  .note-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .note-item {
+    display: flex;
+    align-items: start;
+    gap: var(--space-2);
+    padding-block: var(--space-3);
+    border-block-start: 1px solid var(--color-border);
+
+    /* Seperti `.task`: ribuan catatan tetap cepat dibuka. */
+    &:nth-child(n + 25) {
+      content-visibility: auto;
+      contain-intrinsic-size: auto none auto 6rem;
+      overflow-clip-margin: 0.25rem;
+
+      /* Safari belum mengenal `overflow-clip-margin`. */
+      @supports not (overflow-clip-margin: 0.25rem) {
+        :focus-visible {
+          outline-offset: -2px;
+        }
+      }
+    }
+  }
+
+  .note-summary {
+    display: grid;
+    flex: 1;
+    gap: var(--space-1);
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+
+    a {
+      color: var(--color-text);
+      font-weight: 600;
+    }
+  }
+
+  .note-excerpt {
+    display: -webkit-box;
+    overflow: hidden;
+    color: var(--color-text-muted);
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+
+  .note-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+
+  .note-page {
+    gap: var(--space-3);
+    /* Kolom boleh lebih sempit dari toolbar dan tabel di dalamnya. */
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .note-bar {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+  }
+
+  .bar-end {
+    margin-inline-start: auto;
+  }
+
+  .back-link {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    min-block-size: 2.75rem;
+    text-decoration: none;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
+
+  .save-status {
+    margin-inline-start: auto;
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    text-align: end;
+
+    &:is([data-status="retrying"], [data-status="failed"], [data-status="conflict"]) {
+      color: var(--color-danger);
+      font-weight: 600;
+    }
+  }
+
+  .note-notice {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--space-3);
+    padding: var(--space-3) var(--space-4);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-sm);
+    background: var(--color-surface);
+  }
+
+  .note-title {
+    inline-size: 100%;
+    block-size: auto;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    font-size: var(--text-xl);
+    font-weight: 700;
+    line-height: 1.25;
+    resize: none;
+    /* Tanpa dukungan ini, judul panjang digulung di dalam satu baris. */
+    field-sizing: content;
+
+    &::placeholder {
+      color: var(--color-text-muted);
+      opacity: 1;
+    }
+  }
+
+  .note-project {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2) var(--space-3);
+  }
+
+  .tag-input {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--space-2);
+
+    ul {
+      display: contents;
+      list-style: none;
+    }
+
+    input {
+      flex: 1 1 8rem;
+      min-inline-size: 0;
+      min-block-size: 2.25rem;
+      padding: 0;
+      border: 0;
+      background: none;
+      color: var(--color-text);
+
+      &::placeholder {
+        color: var(--color-text-muted);
+        opacity: 1;
+      }
+    }
+  }
+
+  .tag {
+    display: inline-flex;
+    align-items: center;
+    gap: var(--space-1);
+    padding-inline-start: var(--space-2);
+    border-radius: var(--radius-sm);
+    background: var(--color-accent-soft);
+    overflow-wrap: anywhere;
+
+    button {
+      display: grid;
+      place-items: center;
+      inline-size: 1.75rem;
+      block-size: 1.75rem;
+      padding: 0;
+      border: 0;
+      border-radius: var(--radius-sm);
+      background: none;
+      color: inherit;
+      cursor: pointer;
+    }
+
+    .icon {
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+  }
+
+  .picker-list {
+    max-block-size: 40dvh;
+    margin: 0;
+    padding: 0;
+    overflow-y: auto;
+    list-style: none;
+  }
+}

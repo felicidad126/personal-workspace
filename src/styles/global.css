@@ -1,0 +1,48 @@
+@layer base {
+  html {
+    accent-color: var(--color-accent);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    /* Mencegah iOS membesarkan teks saat rotasi. */
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+
+  body {
+    margin: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+  }
+
+  :where(h1, h2, h3, p) {
+    margin: 0;
+  }
+
+  h1 {
+    font-size: var(--text-xl);
+    line-height: 1.25;
+  }
+
+  h2 {
+    font-size: var(--text-lg);
+    line-height: 1.35;
+  }
+
+  a {
+    color: var(--color-accent);
+  }
+
+  :where(button, input, select, textarea) {
+    font: inherit;
+  }
+
+  /* Di Safari, teks pilihan yang panjang melebarkan halaman meski tidak terlihat. */
+  select {
+    contain: paint;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+}

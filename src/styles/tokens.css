@@ -1,0 +1,58 @@
+@layer tokens, base, components;
+
+@layer tokens {
+  :root {
+    /* Mengikuti sistem kecuali `<meta name="color-scheme">` diubah oleh app/theme.ts. */
+    color-scheme: light dark;
+
+    &:has(> head > meta[name="color-scheme"][content="light"]) {
+      color-scheme: light;
+    }
+
+    &:has(> head > meta[name="color-scheme"][content="dark"]) {
+      color-scheme: dark;
+    }
+
+    /* Warna */
+    --color-bg: light-dark(#f6f8f8, #111615);
+    --color-surface: light-dark(#ffffff, #1a2120);
+    --color-border: light-dark(#d5dddb, #33403d);
+    --color-border-strong: light-dark(#7b8a87, #74857f);
+    --color-text: light-dark(#17211f, #e6eceb);
+    --color-text-muted: light-dark(#52615e, #a3b1ae);
+    --color-accent: light-dark(#0f6e63, #5fcdbd);
+    --color-accent-soft: light-dark(#dcefec, #1f3a36);
+    --color-accent-hover: light-dark(#0b574e, #85dccf);
+    --color-on-accent: light-dark(#ffffff, #0b211e);
+    --color-mark: light-dark(#fbe6a2, #5a4a12);
+    --color-danger: light-dark(#b3261e, #ffb4ab);
+
+    /* Penanda project; kontrasnya minimal 3:1 terhadap --color-bg dan --color-surface. */
+    --project-red: light-dark(#c9372c, #f87168);
+    --project-orange: light-dark(#b65c02, #fea362);
+    --project-yellow: light-dark(#946f00, #e2b203);
+    --project-green: light-dark(#1f845a, #4bce97);
+    --project-blue: light-dark(#0c66e4, #579dff);
+    --project-purple: light-dark(#6e5dc6, #9f8fef);
+
+    /* Spasi, kelipatan 4px */
+    --space-1: 0.25rem;
+    --space-2: 0.5rem;
+    --space-3: 0.75rem;
+    --space-4: 1rem;
+    --space-6: 1.5rem;
+    --space-8: 2rem;
+
+    /* Tipografi */
+    --font-sans: system-ui, sans-serif;
+    --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+    --text-sm: 0.875rem;
+    --text-md: 1rem;
+    --text-lg: 1.125rem;
+    --text-xl: 1.5rem;
+
+    /* Bentuk */
+    --radius-sm: 0.375rem;
+    --radius-md: 0.625rem;
+  }
+}

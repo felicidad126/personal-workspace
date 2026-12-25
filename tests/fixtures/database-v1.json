@@ -1,0 +1,605 @@
+{
+  "workspaces": [
+    {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "name": "Rumah",
+      "createdAt": 1798081200000,
+      "updatedAt": 1798081200000
+    }
+  ],
+  "pages": [
+    {
+      "id": "00000000-0000-4000-8000-000000000003",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200003,
+      "updatedAt": 1798081200006,
+      "rev": 3,
+      "title": "Rencana <b>cat</b>",
+      "tags": ["rumah", "cat putih"],
+      "projectId": "00000000-0000-4000-8000-000000000002",
+      "pinned": true,
+      "archived": false,
+      "schemaVersion": 1,
+      "content": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "Halo é漢字\n"
+              }
+            ]
+          },
+          {
+            "type": "attachmentImage",
+            "attrs": {
+              "attachmentId": "00000000-0000-4000-8000-000000000007"
+            }
+          },
+          {
+            "type": "attachmentFile",
+            "attrs": {
+              "attachmentId": "00000000-0000-4000-8000-000000000008"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000020",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200020,
+      "updatedAt": 1798081200040,
+      "rev": 20,
+      "title": "",
+      "tags": [],
+      "pinned": false,
+      "archived": true,
+      "schemaVersion": 1,
+      "content": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "paragraph"
+          }
+        ]
+      }
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000021",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200021,
+      "updatedAt": 1798081200021,
+      "rev": 1,
+      "title": "Semua bentuk isi",
+      "tags": ["contoh"],
+      "pinned": false,
+      "archived": false,
+      "schemaVersion": 1,
+      "content": {
+        "type": "doc",
+        "content": [
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 1
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Judul satu"
+              }
+            ]
+          },
+          {
+            "type": "heading",
+            "attrs": {
+              "level": 2
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "Judul dua"
+              }
+            ]
+          },
+          {
+            "type": "paragraph",
+            "content": [
+              {
+                "type": "text",
+                "text": "tebal",
+                "marks": [
+                  {
+                    "type": "bold"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "miring",
+                "marks": [
+                  {
+                    "type": "italic"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "coret",
+                "marks": [
+                  {
+                    "type": "strike"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "kode",
+                "marks": [
+                  {
+                    "type": "code"
+                  }
+                ]
+              },
+              {
+                "type": "text",
+                "text": "tautan",
+                "marks": [
+                  {
+                    "type": "link",
+                    "attrs": {
+                      "href": "https://contoh.id"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "bulletList",
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "butir"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "orderedList",
+            "attrs": {
+              "start": 1
+            },
+            "content": [
+              {
+                "type": "listItem",
+                "content": [
+                  {
+                    "type": "paragraph",
+                    "content": [
+                      {
+                        "type": "text",
+                        "text": "nomor"
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "blockquote",
+            "content": [
+              {
+                "type": "paragraph",
+                "content": [
+                  {
+                    "type": "text",
+                    "text": "kutipan"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "type": "codeBlock",
+            "attrs": {
+              "language": null
+            },
+            "content": [
+              {
+                "type": "text",
+                "text": "let a = 1;"
+              }
+            ]
+          },
+          {
+            "type": "horizontalRule"
+          },
+          {
+            "type": "table",
+            "content": [
+              {
+                "type": "tableRow",
+                "content": [
+                  {
+                    "type": "tableHeader",
+                    "attrs": {
+                      "colspan": 1,
+                      "rowspan": 1,
+                      "colwidth": null
+                    },
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Kolom"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              },
+              {
+                "type": "tableRow",
+                "content": [
+                  {
+                    "type": "tableCell",
+                    "attrs": {
+                      "colspan": 1,
+                      "rowspan": 1,
+                      "colwidth": null
+                    },
+                    "content": [
+                      {
+                        "type": "paragraph",
+                        "content": [
+                          {
+                            "type": "text",
+                            "text": "Sel"
+                          }
+                        ]
+                      }
+                    ]
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ],
+  "tasks": [
+    {
+      "id": "00000000-0000-4000-8000-000000000004",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200004,
+      "updatedAt": 1798081200008,
+      "rev": 4,
+      "title": "Beli cat",
+      "status": "in_progress",
+      "priority": "high",
+      "projectId": "00000000-0000-4000-8000-000000000002",
+      "pageId": "00000000-0000-4000-8000-000000000003",
+      "dueDate": 1798675200000,
+      "position": 1.5
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000009",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200009,
+      "updatedAt": 1798081200018,
+      "rev": 9,
+      "title": "Pilih warna",
+      "status": "done",
+      "priority": "low",
+      "parentTaskId": "00000000-0000-4000-8000-000000000004",
+      "completedAt": 1798081200000,
+      "position": 2
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000022",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200022,
+      "updatedAt": 1798081200022,
+      "rev": 1,
+      "title": "Tugas todo",
+      "status": "todo",
+      "priority": "urgent",
+      "position": 22
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000023",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200023,
+      "updatedAt": 1798081200023,
+      "rev": 1,
+      "title": "Tugas cancelled",
+      "status": "cancelled",
+      "priority": "medium",
+      "position": 23
+    }
+  ],
+  "projects": [
+    {
+      "id": "00000000-0000-4000-8000-000000000002",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200002,
+      "updatedAt": 1798081200004,
+      "rev": 2,
+      "name": "Renovasi",
+      "description": "Dapur & “teras” 🏡",
+      "status": "active",
+      "archived": false,
+      "color": "green",
+      "startDate": 1796083200000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000024",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200024,
+      "updatedAt": 1798081200024,
+      "rev": 1,
+      "name": "Project completed",
+      "status": "completed",
+      "archived": true,
+      "dueDate": 1801353600000
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000025",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200025,
+      "updatedAt": 1798081200025,
+      "rev": 1,
+      "name": "Project on_hold",
+      "status": "on_hold",
+      "archived": false,
+      "dueDate": 1801353600000
+    }
+  ],
+  "databases": [
+    {
+      "id": "00000000-0000-4000-8000-000000000005",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200005,
+      "updatedAt": 1798081200010,
+      "rev": 5,
+      "name": "Belanja",
+      "properties": [
+        {
+          "id": "00000000-0000-4000-8000-000000000006",
+          "name": "Harga",
+          "type": "number"
+        }
+      ]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000030",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200030,
+      "updatedAt": 1798081200030,
+      "rev": 1,
+      "name": "Semua tipe",
+      "properties": [
+        {
+          "id": "00000000-0000-4000-8000-000000000040",
+          "name": "Kolom text",
+          "type": "text"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000041",
+          "name": "Kolom number",
+          "type": "number"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000042",
+          "name": "Kolom select",
+          "type": "select",
+          "options": ["A", "B"]
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000043",
+          "name": "Kolom multi_select",
+          "type": "multi_select",
+          "options": ["X", "Y"]
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000044",
+          "name": "Kolom date",
+          "type": "date"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000045",
+          "name": "Kolom checkbox",
+          "type": "checkbox"
+        },
+        {
+          "id": "00000000-0000-4000-8000-000000000046",
+          "name": "Kolom url",
+          "type": "url"
+        }
+      ]
+    }
+  ],
+  "databaseRecords": [
+    {
+      "id": "00000000-0000-4000-8000-000000000010",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200010,
+      "updatedAt": 1798081200020,
+      "rev": 10,
+      "databaseId": "00000000-0000-4000-8000-000000000005",
+      "values": {
+        "00000000-0000-4000-8000-000000000006": 12500.75
+      },
+      "position": 1
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000011",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200011,
+      "updatedAt": 1798081200022,
+      "rev": 11,
+      "databaseId": "00000000-0000-4000-8000-000000000005",
+      "values": {},
+      "position": 2
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000031",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200031,
+      "updatedAt": 1798081200031,
+      "rev": 1,
+      "databaseId": "00000000-0000-4000-8000-000000000030",
+      "position": 1,
+      "values": {
+        "00000000-0000-4000-8000-000000000040": "teks",
+        "00000000-0000-4000-8000-000000000041": 1.5,
+        "00000000-0000-4000-8000-000000000042": "A",
+        "00000000-0000-4000-8000-000000000043": ["X", "Y"],
+        "00000000-0000-4000-8000-000000000044": 1798156800000,
+        "00000000-0000-4000-8000-000000000045": true,
+        "00000000-0000-4000-8000-000000000046": "https://contoh.id/"
+      }
+    }
+  ],
+  "databaseViews": [
+    {
+      "id": "00000000-0000-4000-8000-000000000012",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200012,
+      "updatedAt": 1798081200024,
+      "rev": 12,
+      "databaseId": "00000000-0000-4000-8000-000000000005",
+      "name": "Tabel",
+      "type": "table",
+      "filters": [
+        {
+          "propertyId": "00000000-0000-4000-8000-000000000006",
+          "operator": "greater_than",
+          "value": 10
+        }
+      ],
+      "sorts": [
+        {
+          "propertyId": "00000000-0000-4000-8000-000000000006",
+          "direction": "desc"
+        }
+      ],
+      "visibleProperties": ["00000000-0000-4000-8000-000000000006"]
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000032",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200032,
+      "updatedAt": 1798081200032,
+      "rev": 1,
+      "databaseId": "00000000-0000-4000-8000-000000000030",
+      "name": "Tabel",
+      "type": "table",
+      "filters": [],
+      "sorts": [
+        {
+          "propertyId": "00000000-0000-4000-8000-000000000041",
+          "direction": "asc"
+        }
+      ],
+      "visibleProperties": [
+        "00000000-0000-4000-8000-000000000040",
+        "00000000-0000-4000-8000-000000000041",
+        "00000000-0000-4000-8000-000000000042",
+        "00000000-0000-4000-8000-000000000043",
+        "00000000-0000-4000-8000-000000000044",
+        "00000000-0000-4000-8000-000000000045",
+        "00000000-0000-4000-8000-000000000046"
+      ]
+    }
+  ],
+  "attachments": [
+    {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200007,
+      "updatedAt": 1798081200014,
+      "rev": 7,
+      "pageId": "00000000-0000-4000-8000-000000000003",
+      "name": "foto.png",
+      "mimeType": "image/png",
+      "size": 70
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "createdAt": 1798081200008,
+      "updatedAt": 1798081200016,
+      "rev": 8,
+      "projectId": "00000000-0000-4000-8000-000000000002",
+      "name": "arsip.zip",
+      "mimeType": "application/zip",
+      "size": 130
+    }
+  ],
+  "revisions": [
+    {
+      "id": "00000000-0000-4000-8000-000000000013",
+      "workspaceId": "00000000-0000-4000-8000-000000000001",
+      "pageId": "00000000-0000-4000-8000-000000000003",
+      "content": {
+        "type": "doc"
+      },
+      "createdAt": 1798081200000
+    }
+  ],
+  "settings": [
+    {
+      "key": "backupReminderDays",
+      "value": 30,
+      "updatedAt": 1798081200000
+    },
+    {
+      "key": "sidebarCollapsed",
+      "value": true,
+      "updatedAt": 1798081200000
+    },
+    {
+      "key": "theme",
+      "value": "dark",
+      "updatedAt": 1798081200000
+    }
+  ],
+  "attachmentBlobs": [
+    {
+      "id": "00000000-0000-4000-8000-000000000007",
+      "type": "image/png",
+      "base64": "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="
+    },
+    {
+      "id": "00000000-0000-4000-8000-000000000008",
+      "type": "application/zip",
+      "base64": "UEsDBBQAAAAAAPMGmV0pu0wNAgAAAAIAAAAPAAAAZGF0YS9wYWdlcy5qc29uW11QSwECFAAUAAAAAADzBpldKbtMDQIAAAACAAAADwAAAAAAAAAAAAAAAAAAAAAAZGF0YS9wYWdlcy5qc29uUEsFBgAAAAABAAEAPQAAAC8AAAAAAA=="
+    }
+  ],
+  "metadata": [
+    {
+      "key": "defaultWorkspaceId",
+      "value": "00000000-0000-4000-8000-000000000001",
+      "updatedAt": 1798081200000
+    }
+  ]
+}
