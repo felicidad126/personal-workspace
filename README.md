@@ -41,6 +41,12 @@ Isi `dist/` adalah file statis; hosting apa pun yang mendukung HTTPS dapat dipak
   Cross-Origin-Opener-Policy: same-origin
   ```
 
+### GitHub Pages
+
+Setiap push ke `main` diuji, dibangun, lalu dipasang oleh `.github/workflows/deploy.yml`. Aktifkan sekali di Settings → Pages → Source: **GitHub Actions**.
+
+Cocok untuk uji coba. Untuk data sungguhan, pakai domain atau subdomain khusus: alamat `<akun>.github.io/<repo>` berbagi penyimpanan dengan semua situs lain di akun itu, dan GitHub Pages tidak dapat mengirim header di atas.
+
 ## Batasan
 
 - **Data hanya ada di browser ini.** Menghapus data situs menghapus semuanya. Buat backup dari Settings secara berkala; file backup tidak dienkripsi.
