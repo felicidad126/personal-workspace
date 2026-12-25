@@ -98,7 +98,7 @@ export function mountSettingsPage(root: HTMLElement, deps: SettingsPageDeps): Un
     store,
     (state) => html`
       <div class="page">
-        ${pageHeader("Settings")}
+        ${pageHeader("Pengaturan")}
         <section class="section">
           <h2>Tampilan</h2>
           ${radioGroup({
@@ -138,7 +138,7 @@ export function mountSettingsPage(root: HTMLElement, deps: SettingsPageDeps): Un
   );
   const sectionOf = (name: string): HTMLElement => {
     const section = root.querySelector<HTMLElement>(`[data-section="${name}"]`);
-    if (!section) throw new Error(`Bagian ${name} tidak ada di halaman Settings`);
+    if (!section) throw new Error(`Bagian ${name} tidak ada di halaman Pengaturan`);
     return section;
   };
   const unmountSections = [

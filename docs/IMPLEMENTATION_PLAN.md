@@ -1,6 +1,6 @@
 # IMPLEMENTATION_PLAN.md — Personal Workspace
 
-**Status:** Phase 0–6 selesai, kecuali pengujian Safari (2.18) dan PWA di iOS (6.14); berikutnya Phase 7
+**Status:** Phase 0–7 selesai, kecuali uji di perangkat sungguhan (2.18, 6.14, dan 7.11)
 **Estimasi total:** 35–52 hari kerja untuk satu developer (perkiraan, bukan komitmen)
 **Dokumen terkait:** `ARCHITECTURE.md`, `DATABASE_SCHEMA.md`
 

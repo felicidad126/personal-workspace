@@ -130,6 +130,20 @@ export const titleOf = (page: Page) => page.getByRole("textbox", { name: "Judul"
 export const editorOf = (page: Page) =>
   page.getByRole("textbox", { name: "Isi catatan" });
 
+/**
+ * Tiptap meminta fokus sekali lagi pada frame berikutnya. Tanpa menunggunya, uji yang langsung
+ * berpindah ke tombol lain akan kehilangan fokusnya lagi.
+ */
+export async function expectEditorFocused(page: Page): Promise<void> {
+  await expect(editorOf(page)).toBeFocused();
+  await page.evaluate(
+    () =>
+      new Promise((resolve) => {
+        requestAnimationFrame(resolve);
+      }),
+  );
+}
+
 export const expectSaved = (page: Page) =>
   expect(page.locator(".save-status")).toHaveText("Tersimpan");
 
@@ -140,7 +154,7 @@ export async function createNote(page: Page, title: string): Promise<void> {
   await expect(titleOf(page)).toBeFocused();
   await page.keyboard.type(title);
   await page.keyboard.press("Enter");
-  await expect(editorOf(page)).toBeFocused();
+  await expectEditorFocused(page);
 }
 
 export async function chooseFromMenu(
@@ -197,7 +211,7 @@ export const headingOf = (page: Page) =>
 
 export async function openTasks(page: Page): Promise<void> {
   await page.goto("/#/tasks");
-  await expect(headingOf(page)).toHaveText("Tasks");
+  await expect(headingOf(page)).toHaveText("Tugas");
 }
 
 /** Judul tugas yang terlihat, dari atas ke bawah, termasuk subtugas. */
@@ -262,7 +276,7 @@ interface DatabaseSeed {
 /** Menulis database beserta barisnya langsung ke IndexedDB, lalu membuka halamannya. */
 export async function seedDatabase(page: Page, seed: DatabaseSeed): Promise<string> {
   await page.goto("/#/databases");
-  await expect(headingOf(page)).toHaveText("Databases");
+  await expect(headingOf(page)).toHaveText("Database");
   const id = await page.evaluate(
     ({ name, columns, rows }) =>
       new Promise<string>((resolve, reject) => {

@@ -384,7 +384,7 @@ test("tombol kembali menutup panel dan tetap menyimpan", async ({ page }) => {
   await panelOf(page).getByLabel("Judul", { exact: true }).fill("Tersimpan");
   await page.goBack();
 
-  await expect(headingOf(page)).toHaveText("Notes");
+  await expect(headingOf(page)).toHaveText("Catatan");
   await expect(panelOf(page)).toBeHidden();
   await expect(headingOf(page)).toBeFocused();
   await openTasks(page);

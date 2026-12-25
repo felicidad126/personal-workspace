@@ -29,7 +29,7 @@ const readProjects = async (page: Page) =>
 
 async function openProjects(page: Page): Promise<void> {
   await page.goto("/#/projects");
-  await expect(headingOf(page)).toHaveText("Projects");
+  await expect(headingOf(page)).toHaveText("Project");
 }
 
 test("project dapat dibuat, diubah, dan bertahan setelah refresh", async ({ page }) => {
@@ -211,7 +211,7 @@ test("menghapus dari halamannya kembali ke daftar project", async ({ page }) => 
   await createProject(page, "Sementara");
   await chooseFromMenu(page, "Tindakan untuk project ini", "Hapus…");
   await page.getByRole("button", { name: "Hapus project" }).click();
-  await expect(headingOf(page)).toHaveText("Projects");
+  await expect(headingOf(page)).toHaveText("Project");
   await expect(page.getByText("Belum ada project")).toBeVisible();
 });
 
@@ -220,7 +220,7 @@ test("alamat project yang tidak ada dijelaskan", async ({ page }) => {
   await expect(headingOf(page)).toHaveText("Project tidak ditemukan");
   await expect(page).toHaveTitle("Project tidak ditemukan · Personal Workspace");
   await page.getByRole("link", { name: "Semua project" }).click();
-  await expect(headingOf(page)).toHaveText("Projects");
+  await expect(headingOf(page)).toHaveText("Project");
 });
 
 test("catatan dapat dipindah project dan memiliki tugas terkait", async ({ page }) => {

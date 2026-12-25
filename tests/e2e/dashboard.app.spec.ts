@@ -27,7 +27,7 @@ const statusOf = (page: Page) => page.locator(".capture-result").getByRole("stat
 
 async function openDashboard(page: Page) {
   await page.goto("/#/");
-  await expect(headingOf(page)).toHaveText("Dashboard");
+  await expect(headingOf(page)).toHaveText("Dasbor");
 }
 
 /** Menangkap tugas di Dashboard lalu mengisi tenggatnya dari panel. */

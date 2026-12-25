@@ -62,7 +62,7 @@ const dump = async (page: Page) => ({
 
 const openSettings = async (page: Page) => {
   await page.goto("/#/settings");
-  await expect(headingOf(page)).toHaveText("Settings");
+  await expect(headingOf(page)).toHaveText("Pengaturan");
 };
 
 const sectionOf = (page: Page) => page.locator('[data-section="backup"]');
@@ -251,7 +251,7 @@ test.describe("pemulihan yang gagal di tengah", () => {
     );
     await expect(dialogOf(page)).toContainText("Penyimpanan perangkat penuh");
     await page.reload();
-    await expect(headingOf(page)).toHaveText("Settings");
+    await expect(headingOf(page)).toHaveText("Pengaturan");
     expect(await dump(page)).toEqual(before);
   });
 
@@ -286,7 +286,7 @@ test.describe("pemulihan yang gagal di tengah", () => {
 
     await other.reload();
 
-    await expect(headingOf(other)).toHaveText("Settings");
+    await expect(headingOf(other)).toHaveText("Pengaturan");
     await expect.poll(() => readStore(other, "attachmentBlobs")).toHaveLength(0);
     expect(await dump(other)).toEqual(before);
   });
@@ -308,7 +308,7 @@ test("mengingatkan saat backup sudah lama", async ({ page }) => {
   await banner.getByRole("button", { name: "Besok saja" }).click();
   await expect(banner).toBeHidden();
   await page.reload();
-  await expect(headingOf(page)).toHaveText("Tasks");
+  await expect(headingOf(page)).toHaveText("Tugas");
   await expect(banner).toBeHidden();
 
   await putRow(page, "metadata", {

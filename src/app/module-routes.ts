@@ -68,13 +68,13 @@ export function createModuleRoutes(
   return [
     {
       path: "/",
-      title: "Dashboard",
+      title: "Dasbor",
       mount: (outlet) =>
         mountDashboardPage(outlet, { dashboard, notes, taskUi, events, onError }),
     },
     {
       path: "/notes",
-      title: "Notes",
+      title: "Catatan",
       mount: (outlet) =>
         mountNotesPage(outlet, {
           notes,
@@ -87,7 +87,7 @@ export function createModuleRoutes(
     },
     {
       path: "/notes/:id",
-      title: "Notes",
+      title: "Catatan",
       mount: (outlet, { id = "" }) =>
         mountNotePage(outlet, id, {
           notes,
@@ -106,17 +106,17 @@ export function createModuleRoutes(
     },
     {
       path: "/tasks",
-      title: "Tasks",
+      title: "Tugas",
       mount: (outlet) => mountTasksPage(outlet, taskUi, taskFilter),
     },
     {
       path: "/projects",
-      title: "Projects",
+      title: "Project",
       mount: (outlet) => mountProjectsPage(outlet, projectUi, openProject),
     },
     {
       path: "/projects/:id",
-      title: "Projects",
+      title: "Project",
       mount: (outlet, { id = "" }) =>
         mountProjectPage(outlet, id, {
           ...projectUi,
@@ -128,12 +128,12 @@ export function createModuleRoutes(
     },
     {
       path: "/databases",
-      title: "Databases",
+      title: "Database",
       mount: (outlet) => mountDatabasesPage(outlet, databaseUi, openDatabase),
     },
     {
       path: "/databases/:id",
-      title: "Databases",
+      title: "Database",
       mount: (outlet, { id = "" }) =>
         mountDatabasePage(outlet, id, {
           ...databaseUi,
@@ -158,7 +158,7 @@ export function createModuleRoutes(
     },
     {
       path: "/settings",
-      title: "Settings",
+      title: "Pengaturan",
       mount: (outlet) =>
         mountSettingsPage(outlet, {
           settings,

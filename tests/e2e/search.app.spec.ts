@@ -123,11 +123,17 @@ test("palet membuka catatan, tugas, project, dan halaman dari keyboard", async (
   await page.keyboard.press("Enter");
   await expect(headingOf(page)).toHaveText("Renovasi anggaran");
 
+  // Nama Inggrisnya, yang juga dipakai di alamat halaman, tetap menemukan halamannya.
+  await openPalette(page);
+  await page.keyboard.type("settings");
+  await expect(activeOption(page)).toHaveText("Buka Pengaturan");
+  await page.keyboard.press("Escape");
+
   await openPalette(page);
   await page.keyboard.type("pengaturan");
-  await expect(activeOption(page)).toHaveText("Buka Settings");
+  await expect(activeOption(page)).toHaveText("Buka Pengaturan");
   await page.keyboard.press("Enter");
-  await expect(headingOf(page)).toHaveText("Settings");
+  await expect(headingOf(page)).toHaveText("Pengaturan");
   await expect(headingOf(page)).toBeFocused();
 });
 
@@ -135,7 +141,7 @@ test("palet membuat tugas, catatan, dan project dari teks yang diketik", async (
   page,
 }) => {
   await page.goto("/#/settings");
-  await expect(headingOf(page)).toHaveText("Settings");
+  await expect(headingOf(page)).toHaveText("Pengaturan");
 
   // Enter langsung setelah mengetik berlaku untuk teks yang baru saja diketik.
   await openPalette(page);
@@ -219,7 +225,7 @@ test("semua hasil dibuka dari palet bila jumlahnya lebih banyak", async ({ page 
 
 test("kegagalan membuat dari palet dilaporkan", async ({ page }) => {
   await page.goto("/#/notes");
-  await expect(headingOf(page)).toHaveText("Notes");
+  await expect(headingOf(page)).toHaveText("Catatan");
   await breakSaving(page, "tasks");
   await openPalette(page);
   await page.keyboard.type("Beli semen");
@@ -229,7 +235,7 @@ test("kegagalan membuat dari palet dilaporkan", async ({ page }) => {
 
 test("teks yang sedang disusun IME tidak menjalankan perintah", async ({ page }) => {
   await page.goto("/#/notes");
-  await expect(headingOf(page)).toHaveText("Notes");
+  await expect(headingOf(page)).toHaveText("Catatan");
   await openPalette(page);
   await fieldOf(page).dispatchEvent("keydown", { key: "Enter", isComposing: true });
   await expect(paletteOf(page)).toBeVisible();

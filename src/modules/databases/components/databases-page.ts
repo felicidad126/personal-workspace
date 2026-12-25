@@ -74,7 +74,7 @@ export function mountDatabasesPage(
     store,
     ({ summaries }) => html`
       <div class="page">
-        ${pageHeader("Databases")}
+        ${pageHeader("Database")}
         <button
           class="button"
           data-variant="primary"

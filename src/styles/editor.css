@@ -209,7 +209,21 @@
     margin-inline: calc(var(--space-4) * -1);
     padding: var(--space-1) var(--space-4);
     border-block: 1px solid var(--color-border);
-    background: var(--color-bg);
+    /*
+     * Bilah gulir disembunyikan, jadi bayangan di tepi menandai tombol yang belum terlihat.
+     * Dua lapis pertama ikut bergulir dan menutupi bayangan begitu ujungnya tercapai.
+     */
+    --toolbar-shadow: color-mix(in srgb, var(--color-text) 22%, transparent);
+    background:
+      linear-gradient(to right, var(--color-bg) 40%, transparent) left / 2.5rem 100%
+        no-repeat local,
+      linear-gradient(to left, var(--color-bg) 40%, transparent) right / 2.5rem 100%
+        no-repeat local,
+      linear-gradient(to right, var(--toolbar-shadow), transparent) left / 1rem 100%
+        no-repeat scroll,
+      linear-gradient(to left, var(--toolbar-shadow), transparent) right / 1rem 100%
+        no-repeat scroll,
+      var(--color-bg);
     overflow-x: auto;
     scrollbar-width: none;
   }

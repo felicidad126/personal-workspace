@@ -4,6 +4,7 @@ import {
   chooseFromMenu,
   createNote,
   editorOf,
+  expectEditorFocused,
   expectSaved,
   overflowOf,
   PNG,
@@ -477,7 +478,7 @@ test("toolbar, menu, dan dialog dapat dipakai dengan keyboard", async ({ page })
   await page.keyboard.press("Enter");
   await expect(bold).toHaveAttribute("aria-pressed", "true");
   await expect(editorOf(page).locator("strong")).toHaveText("tebal");
-  await expect(editorOf(page)).toBeFocused();
+  await expectEditorFocused(page);
 
   // Fokus kembali ke tombol yang terakhir dipakai; menu dibuka dengan panah bawah.
   await page.keyboard.press("Alt+F10");
@@ -489,7 +490,7 @@ test("toolbar, menu, dan dialog dapat dipakai dengan keyboard", async ({ page })
   await page.keyboard.press("ArrowDown");
   await page.keyboard.press("Enter");
   await expect(editorOf(page).getByRole("heading", { level: 2 })).toHaveText("tebal");
-  await expect(editorOf(page)).toBeFocused();
+  await expectEditorFocused(page);
 
   await page.keyboard.press("Alt+F10");
   await page.keyboard.press("ArrowDown");
@@ -497,7 +498,7 @@ test("toolbar, menu, dan dialog dapat dipakai dengan keyboard", async ({ page })
   await page.keyboard.press("Escape");
   await expect(page.getByRole("button", { name: "Gaya paragraf" })).toBeFocused();
   await page.keyboard.press("Escape");
-  await expect(editorOf(page)).toBeFocused();
+  await expectEditorFocused(page);
 
   const more = page.getByRole("button", { name: "Tindakan untuk catatan ini" });
   await more.focus();
@@ -586,7 +587,7 @@ test("alamat catatan yang tidak ada dijelaskan", async ({ page }) => {
     "Catatan tidak ditemukan",
   );
   await page.getByRole("link", { name: "Buka semua catatan" }).click();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Notes");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Catatan");
 });
 
 test("lampiran yang tidak dipakai dapat dibersihkan dari Settings", async ({ page }) => {

@@ -176,6 +176,20 @@ describe("DashboardService", () => {
     expect(entry).toMatchObject({ openTasks: 2, totalTasks: 3 });
   });
 
+  it("menghitung tugas terbuka yang tidak masuk agenda, tanpa subtugas", async () => {
+    const parent = await taskRows.create(newTask({ title: "Tanpa tenggat" }));
+    for (const fields of [
+      { dueDate: TODAY + 30 * DAY_MS },
+      { dueDate: TODAY },
+      { status: "done" as const },
+      { parentTaskId: parent.id },
+    ]) {
+      await taskRows.create(newTask(fields));
+    }
+
+    expect((await dashboard.load(TODAY)).otherOpenTasks).toBe(2);
+  });
+
   it("memuat lima catatan terbaru yang tidak diarsipkan", async () => {
     await createPages(...["1", "2", "3", "4", "5", "6"].map((title) => ({ title })), {
       title: "arsip",

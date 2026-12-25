@@ -15,12 +15,12 @@ export interface NavigationItem {
 }
 
 export const NAVIGATION: readonly NavigationItem[] = [
-  { path: "/", label: "Dashboard", icon: dashboardIcon },
-  { path: "/notes", label: "Notes", icon: notesIcon },
-  { path: "/tasks", label: "Tasks", icon: tasksIcon },
-  { path: "/projects", label: "Projects", icon: projectsIcon },
-  { path: "/databases", label: "Databases", icon: databasesIcon },
-  { path: "/settings", label: "Settings", icon: settingsIcon },
+  { path: "/", label: "Dasbor", icon: dashboardIcon },
+  { path: "/notes", label: "Catatan", icon: notesIcon },
+  { path: "/tasks", label: "Tugas", icon: tasksIcon },
+  { path: "/projects", label: "Project", icon: projectsIcon },
+  { path: "/databases", label: "Database", icon: databasesIcon },
+  { path: "/settings", label: "Pengaturan", icon: settingsIcon },
 ];
 
 /** Halaman detail seperti `/notes/123` tetap menandai bagian induknya. */

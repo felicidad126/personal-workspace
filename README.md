@@ -1,6 +1,6 @@
 # Personal Workspace
 
-Notes, Tasks, Projects, dan Databases dalam satu aplikasi yang berjalan sepenuhnya di browser. Data tersimpan di perangkat (IndexedDB), tanpa akun dan tanpa server, dan aplikasi tetap dapat dipakai saat offline.
+Catatan, tugas, project, dan database dalam satu aplikasi yang berjalan sepenuhnya di browser. Data tersimpan di perangkat (IndexedDB), tanpa akun dan tanpa server, dan aplikasi tetap dapat dipakai saat offline.
 
 ## Menjalankan
 
@@ -49,7 +49,7 @@ Cocok untuk uji coba. Untuk data sungguhan, pakai domain atau subdomain khusus: 
 
 ## Batasan
 
-- **Data hanya ada di browser ini.** Menghapus data situs menghapus semuanya. Buat backup dari Settings secara berkala; file backup tidak dienkripsi.
+- **Data hanya ada di browser ini.** Menghapus data situs menghapus semuanya. Buat backup dari Pengaturan secara berkala; file backup tidak dienkripsi.
 - Safari dapat menghapus data situs yang tidak dibuka selama 7 hari. Memasang aplikasi ke Dock atau Layar Utama seharusnya mencegahnya, tetapi itu belum diuji di perangkat sungguhan.
 - Mode privat Safari tidak dapat menyimpan lampiran, dan mode privat di semua browser membuang datanya saat ditutup.
 - Tidak ada sinkronisasi antar-perangkat. Pindahkan data dengan backup lalu pulihkan.

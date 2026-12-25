@@ -119,7 +119,7 @@ export function mountProjectsPage(
     store,
     (state) => html`
       <div class="page">
-        ${pageHeader("Projects")}
+        ${pageHeader("Project")}
         <button class="button" data-variant="primary" type="button" @click=${create}>
           Project baru
         </button>

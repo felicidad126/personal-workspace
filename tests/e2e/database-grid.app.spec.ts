@@ -509,7 +509,7 @@ test("meninggalkan halaman saat sel masih diedit tetap menyimpan", async ({ page
   await page.evaluate(() => {
     location.hash = "#/databases";
   });
-  await expect(headingOf(page)).toHaveText("Databases");
+  await expect(headingOf(page)).toHaveText("Database");
   await expectStored(page, "Barang", ["Panci", "Paku", "Lampu tidur"]);
 });
 

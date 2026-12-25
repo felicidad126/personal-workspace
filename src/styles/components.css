@@ -273,6 +273,16 @@
     border-radius: 0;
     align-content: start;
 
+    /*
+     * Di ponsel panel menutup seluruh lebar layar, tetapi Safari iOS 26 tidak menggambarnya di
+     * belakang bilah alamat. `::backdrop` tergambar di sana, jadi warnanya disamakan.
+     */
+    @media (width <= 32rem) {
+      &::backdrop {
+        background: var(--color-surface);
+      }
+    }
+
     h2 {
       font-size: var(--text-md);
     }

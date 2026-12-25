@@ -1,8 +1,16 @@
 import { expect, type Page } from "@playwright/test";
 import { test } from "./support";
 
-const PAGES = ["Dashboard", "Notes", "Tasks", "Projects", "Databases", "Settings"];
-const pathOf = (name: string) => (name === "Dashboard" ? "" : name.toLowerCase());
+const PATHS: Record<string, string> = {
+  Dasbor: "",
+  Catatan: "notes",
+  Tugas: "tasks",
+  Project: "projects",
+  Database: "databases",
+  Pengaturan: "settings",
+};
+const PAGES = Object.keys(PATHS);
+const pathOf = (name: string) => PATHS[name] ?? "";
 const heading = (page: Page) => page.getByRole("heading", { level: 1 });
 
 test("semua halaman dapat dibuka lewat URL dan lewat sidebar", async ({ page }) => {
@@ -14,7 +22,7 @@ test("semua halaman dapat dibuka lewat URL dan lewat sidebar", async ({ page }) 
   }
 
   for (const name of PAGES) {
-    const link = page.getByRole("link", { name });
+    const link = page.getByRole("link", { name, exact: true });
     await link.click();
     await expect(heading(page)).toHaveText(name);
     await expect(page).toHaveURL(new RegExp(`#/${pathOf(name)}$`));
@@ -23,20 +31,20 @@ test("semua halaman dapat dibuka lewat URL dan lewat sidebar", async ({ page }) 
   }
 
   await page.goBack();
-  await expect(heading(page)).toHaveText("Databases");
+  await expect(heading(page)).toHaveText("Database");
 });
 
 test("alamat yang tidak dikenal mengarahkan kembali ke Dashboard", async ({ page }) => {
   await page.goto("/#/tidak-ada");
   await expect(heading(page)).toHaveText("Halaman tidak ditemukan");
 
-  await page.getByRole("link", { name: "Buka Dashboard" }).click();
-  await expect(heading(page)).toHaveText("Dashboard");
+  await page.getByRole("link", { name: "Buka Dasbor" }).click();
+  await expect(heading(page)).toHaveText("Dasbor");
 });
 
 test("navigasi dapat dilakukan hanya dengan keyboard", async ({ page }) => {
   await page.goto("/");
-  await expect(heading(page)).toHaveText("Dashboard");
+  await expect(heading(page)).toHaveText("Dasbor");
 
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Langsung ke konten" })).toBeFocused();
@@ -45,12 +53,12 @@ test("navigasi dapat dilakukan hanya dengan keyboard", async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
 
   await page.reload();
-  await expect(heading(page)).toHaveText("Dashboard");
+  await expect(heading(page)).toHaveText("Dasbor");
   // Skip link, tombol sidebar, Cari, Dashboard, Notes.
   for (let press = 0; press < 5; press++) await page.keyboard.press("Tab");
-  await expect(page.getByRole("link", { name: "Notes" })).toBeFocused();
+  await expect(page.getByRole("link", { name: "Catatan", exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
-  await expect(heading(page)).toHaveText("Notes");
+  await expect(heading(page)).toHaveText("Catatan");
   await expect(heading(page)).toBeFocused();
 });
 
@@ -94,14 +102,14 @@ test.describe("layar 360 px", () => {
     const open = page.getByRole("button", { name: "Buka menu" });
 
     await open.click();
-    await drawer.getByRole("link", { name: "Tasks" }).click();
+    await drawer.getByRole("link", { name: "Tugas", exact: true }).click();
     await expect(drawer).toBeHidden();
-    await expect(heading(page)).toHaveText("Tasks");
+    await expect(heading(page)).toHaveText("Tugas");
     await expect(heading(page)).toBeFocused();
 
     // Link ke halaman yang sama pun menutup drawer.
     await open.click();
-    await drawer.getByRole("link", { name: "Tasks" }).click();
+    await drawer.getByRole("link", { name: "Tugas", exact: true }).click();
     await expect(drawer).toBeHidden();
 
     await open.click();
@@ -114,13 +122,42 @@ test.describe("layar 360 px", () => {
     await expect(drawer).toBeHidden();
   });
 
+  test("drawer tidak melewati layar pendek dan tetap dapat digulir", async ({ page }) => {
+    await page.setViewportSize({ width: 740, height: 260 });
+    await page.goto("/");
+    await page.getByRole("button", { name: "Buka menu" }).click();
+
+    const drawer = page.getByRole("dialog", { name: "Menu" });
+    const box = await drawer.boundingBox();
+    expect((box?.y ?? 0) + (box?.height ?? Infinity)).toBeLessThan(260);
+    await drawer.getByRole("link", { name: "Pengaturan" }).click();
+    await expect(heading(page)).toHaveText("Pengaturan");
+  });
+
+  test("garis fokus hanya terlihat saat memakai papan ketik", async ({ page }) => {
+    await page.goto("/");
+    const open = page.getByRole("button", { name: "Buka menu" });
+    const close = page.getByRole("button", { name: "Tutup menu" });
+
+    await open.click();
+    await expect(close).toBeFocused();
+    await expect(close).toHaveCSS("outline-style", "none");
+    await close.click();
+    await expect(open).toBeFocused();
+    await expect(open).toHaveCSS("outline-style", "none");
+
+    await page.keyboard.press("Enter");
+    await expect(close).toBeFocused();
+    await expect(close).toHaveCSS("outline-style", "solid");
+  });
+
   test("drawer menutup saat layar melebar", async ({ page }) => {
     await page.goto("/");
     await page.getByRole("button", { name: "Buka menu" }).click();
     await page.setViewportSize({ width: 1024, height: 740 });
 
     await expect(page.getByRole("dialog", { name: "Menu" })).toBeHidden();
-    await page.getByRole("link", { name: "Notes" }).click();
-    await expect(heading(page)).toHaveText("Notes");
+    await page.getByRole("link", { name: "Catatan", exact: true }).click();
+    await expect(heading(page)).toHaveText("Catatan");
   });
 });

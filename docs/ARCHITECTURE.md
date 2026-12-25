@@ -530,5 +530,9 @@ TypeScript ditahan di 6.0 karena `typescript-eslint` 8 belum mendukung versi 7.
 | 52 | Halaman disembunyikan sebelum dikosongkan (2026-12-25) | Di Chromium, melepas baris ber-`content-visibility` satu per satu berbiaya kuadratik selama masih ditata; meninggalkan Tasks turun dari ±680 ms menjadi ±140 ms |
 | 53 | `position-area` menu hanya berlaku selama menunya terbuka (2026-12-25) | WebKit menghitungnya juga untuk menu yang tertutup, dengan biaya kuadratik: 5.000 tugas butuh ±12,7 detik untuk dibuka, sekarang ±2,3 detik |
 | 54 | Perubahan sel digambar sebelum penyimpanannya dimulai (2026-12-25) | Penyimpanan yang gagal lebih cepat dari satu frame membuat `guard` menganggap barisnya tidak berubah, sehingga kotak centang tetap menampilkan nilai yang gagal disimpan |
+| 55 | Drawer menjadi kartu setinggi isinya, dan `::backdrop` panel di ponsel sewarna dengan panelnya (2026-12-25) | Safari iOS 26 tidak menggambar elemen `fixed` di belakang bilah alamatnya, sehingga panel setinggi layar tampak terpotong di iPhone |
+| 56 | Garis fokus tombol dan link disembunyikan setelah sentuhan atau klik (2026-12-25) | Safari menampilkannya pada tombol yang difokuskan `dialog` walaupun dibuka dengan sentuhan; garisnya kembali begitu papan ketik dipakai |
+| 57 | Nama bagian di layar memakai bahasa Indonesia: Dasbor, Catatan, Tugas, Project, Database, Pengaturan (2026-12-25) | Teks lainnya sudah berbahasa Indonesia. Nama modul, alamat halaman, dan dokumen ini tetap memakai nama Inggrisnya |
+| 58 | Dasbor memakai satu kolom selebar halaman lain, dan menaut ke tugas terbuka di luar agenda (2026-12-25) | Judul tidak bergeser saat berpindah halaman, dan tugas tanpa tenggat tidak luput dari ringkasan |
 
 Perubahan berikutnya ditambahkan sebagai baris baru dengan tanggal; baris lama tidak dihapus.

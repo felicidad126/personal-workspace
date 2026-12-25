@@ -2,6 +2,7 @@ import { expect, type Page } from "@playwright/test";
 import {
   breakSaving,
   editorOf,
+  expectEditorFocused,
   expectSaved,
   headingOf,
   overflowOf,
@@ -21,19 +22,19 @@ const bannerOf = (page: Page) => page.locator(".banner");
 /** Membuka aplikasi dan menunggu sampai semua filenya tersimpan. */
 async function visit(page: Page, url: string): Promise<void> {
   await page.goto(url);
-  await expect(headingOf(page)).toHaveText("Dashboard");
+  await expect(headingOf(page)).toHaveText("Dasbor");
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
 }
 
 async function writeNote(page: Page, title: string, text: string): Promise<void> {
-  await page.getByRole("link", { name: "Notes" }).click();
+  await page.getByRole("link", { name: "Catatan", exact: true }).click();
   await page.getByRole("button", { name: "Catatan baru" }).click();
   await expect(titleOf(page)).toBeFocused();
   await page.keyboard.type(title);
   await page.keyboard.press("Enter");
-  await expect(editorOf(page)).toBeFocused();
+  await expectEditorFocused(page);
   await page.keyboard.type(text);
 }
 
@@ -60,10 +61,10 @@ test.describe("tanpa internet", () => {
     await expect(titleOf(other)).toHaveValue("Resep rendang");
 
     for (const [path, heading] of [
-      ["", "Dashboard"],
-      ["#/databases", "Databases"],
+      ["", "Dasbor"],
+      ["#/databases", "Database"],
       ["#/search?q=lengkuas", "Cari"],
-      ["#/settings", "Settings"],
+      ["#/settings", "Pengaturan"],
     ] as const) {
       const direct = await context.newPage();
       await direct.goto(`${site.url}${path}`);
@@ -116,7 +117,7 @@ test.describe("tanpa internet", () => {
 
   test("Settings menunjukkan kesiapan dan versi aplikasi", async ({ page, site }) => {
     await visit(page, site.url);
-    await page.getByRole("link", { name: "Settings" }).click();
+    await page.getByRole("link", { name: "Pengaturan", exact: true }).click();
 
     const section = page.locator('[data-section="app"]');
     await expect(section).toContainText("Aplikasi ini dapat dibuka tanpa internet.");
@@ -308,7 +309,7 @@ test.describe("ajakan memasang", () => {
     await expect(page.getByText("Permanen")).toBeVisible();
   });
 
-  test("tidak muncul lagi setelah ditutup, tetapi tetap ada di Settings", async ({
+  test("tidak muncul lagi setelah ditutup, tetapi tetap ada di Pengaturan", async ({
     page,
   }) => {
     await fakeStorage(page, { persisted: false, usage: 1 });
@@ -362,7 +363,7 @@ test.describe("ajakan memasang", () => {
       await guide.getByRole("button", { name: "Tutup" }).click();
       await expect(guide).toHaveCount(0);
 
-      await page.getByRole("link", { name: "Settings" }).click();
+      await page.getByRole("link", { name: "Pengaturan", exact: true }).click();
       await expect(page.locator('[data-section="app"]')).toContainText(step);
     });
   }
@@ -375,8 +376,8 @@ test("memperingatkan sebelum penyimpanan penuh", async ({ page }) => {
   await expect(bannerOf(page)).toContainText(
     /Penyimpanan hampir penuh: 850\sMB dari sekitar 1\sGB/,
   );
-  await page.getByRole("button", { name: "Buka Settings" }).click();
-  await expect(headingOf(page)).toHaveText("Settings");
+  await page.getByRole("button", { name: "Buka Pengaturan" }).click();
+  await expect(headingOf(page)).toHaveText("Pengaturan");
   await bannerOf(page).getByRole("button", { name: "Nanti" }).click();
   await expect(bannerOf(page)).toHaveCount(0);
 });

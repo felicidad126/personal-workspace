@@ -76,8 +76,8 @@ export function mountDashboardPage(root: HTMLElement, deps: DashboardPageDeps): 
     root,
     store,
     ({ data, captured, announcement }) => html`
-      <div class="page dashboard-page">
-        ${pageHeader("Dashboard", LONG_DATE.format(data?.today ?? today()))}
+      <div class="page">
+        ${pageHeader("Dasbor", LONG_DATE.format(data?.today ?? today()))}
         ${quickCapture(captured)} ${data ? dashboardSections(data, actions) : nothing}
         <p role="status" class="visually-hidden">${announcement}</p>
       </div>

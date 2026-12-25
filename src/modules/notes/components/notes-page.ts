@@ -216,7 +216,7 @@ export function mountNotesPage(root: HTMLElement, deps: NotesPageDeps): Unmount 
     if (state.tag) tags.add(state.tag);
     return html`
       <div class="page">
-        ${pageHeader("Notes")} ${createControls}
+        ${pageHeader("Catatan")} ${createControls}
         <div class="filters">
           ${segmented({
             label: "Tampilan",

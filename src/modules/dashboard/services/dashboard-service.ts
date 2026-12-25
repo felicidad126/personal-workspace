@@ -23,6 +23,8 @@ export interface DashboardData {
   /** Tanggal yang dipakai mengelompokkan `agenda`. */
   today: number;
   agenda: Agenda;
+  /** Tugas terbuka yang tidak tampil di `agenda`: tanpa tenggat atau masih jauh. Tanpa subtask. */
+  otherOpenTasks: number;
   projects: ActiveProject[];
   notes: Note[];
   projectNames: ReadonlyMap<ID, string>;
@@ -53,9 +55,14 @@ export class DashboardService {
       this.#deps.projects.list(),
       this.#deps.notes.listRecent(RECENT_NOTES),
     ]);
+    const agenda = buildAgenda(tasks, today);
+    const listed = new Set(Object.values(agenda).flat());
     return {
       today,
-      agenda: buildAgenda(tasks, today),
+      agenda,
+      otherOpenTasks: tasks.filter(
+        (task) => isOpen(task) && !task.parentTaskId && !listed.has(task),
+      ).length,
       projects: activeProjects(projects, tasks),
       notes,
       projectNames: new Map(projects.map(({ id, name }) => [id, name])),

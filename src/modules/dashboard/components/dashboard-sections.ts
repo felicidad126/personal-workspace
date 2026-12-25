@@ -24,7 +24,7 @@ export function dashboardSections(
     });
   }
 
-  const { agenda, projects, notes, today } = data;
+  const { agenda, otherOpenTasks, projects, notes, today } = data;
   const taskSection = (id: string, title: string, tasks: Task[], emptyText: string) =>
     section({
       id,
@@ -33,7 +33,7 @@ export function dashboardSections(
       items: tasks,
       listClass: "task-list",
       row: (task) => agendaRow(task, data, actions),
-      seeAll: { href: "#/tasks", label: "Lihat semua di Tasks" },
+      seeAll: { href: "#/tasks", label: "Lihat semua di Tugas" },
     });
 
   return html`
@@ -56,6 +56,17 @@ export function dashboardSections(
           agenda.upcoming,
           "Tidak ada tenggat dalam 7 hari ke depan.",
         )}
+        ${
+          otherOpenTasks > 0
+            ? html`
+                <p>
+                  <a href="#/tasks">
+                    ${otherOpenTasks} tugas lain belum selesai, tanpa tenggat dalam 7 hari
+                  </a>
+                </p>
+              `
+            : nothing
+        }
       </div>
       <div class="dashboard-column">
         ${section({
@@ -65,7 +76,7 @@ export function dashboardSections(
           emptyText: "Belum ada project aktif.",
           listClass: "note-list",
           row: (entry) => projectRow(entry, today),
-          seeAll: { href: "#/projects", label: "Lihat semua di Projects" },
+          seeAll: { href: "#/projects", label: "Lihat semua di Project" },
         })}
         ${section({
           id: "dashboard-notes",

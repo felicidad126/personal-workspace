@@ -22,17 +22,17 @@ const PROJECT = id(2);
 const DATABASE = id(30);
 
 const PAGES = [
-  ["/", "Dashboard"],
-  ["/notes", "Notes"],
+  ["/", "Dasbor"],
+  ["/notes", "Catatan"],
   [`/notes/${NOTE_WITH_FILES}`, undefined],
   [`/notes/${NOTE_WITH_ALL_BLOCKS}`, undefined],
-  ["/tasks", "Tasks"],
-  ["/projects", "Projects"],
+  ["/tasks", "Tugas"],
+  ["/projects", "Project"],
   [`/projects/${PROJECT}`, "Renovasi"],
-  ["/databases", "Databases"],
+  ["/databases", "Database"],
   [`/databases/${DATABASE}`, "Semua tipe"],
   ["/search?q=cat", "Cari"],
-  ["/settings", "Settings"],
+  ["/settings", "Pengaturan"],
   ["/tidak-ada", "Halaman tidak ditemukan"],
 ] as const;
 

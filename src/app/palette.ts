@@ -21,13 +21,14 @@ export interface PaletteDeps {
   onError: (error: unknown) => void;
 }
 
+/** Termasuk nama Inggrisnya, yang juga dipakai di alamat halaman. */
 const PAGE_KEYWORDS: Record<string, string> = {
-  "/": "beranda ringkasan hari ini",
-  "/notes": "catatan",
-  "/tasks": "tugas",
-  "/projects": "proyek",
-  "/databases": "tabel data",
-  "/settings": "pengaturan tema penyimpanan",
+  "/": "dashboard beranda ringkasan hari ini",
+  "/notes": "notes",
+  "/tasks": "tasks",
+  "/projects": "projects proyek",
+  "/databases": "databases tabel data",
+  "/settings": "settings tema penyimpanan",
 };
 
 const isApple = /Mac|iPhone|iPad/.test(navigator.userAgent);

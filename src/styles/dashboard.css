@@ -1,14 +1,7 @@
 @layer components {
-  .dashboard-page {
-    /* Lebar halaman bergantung pada sidebar, jadi tata letaknya tidak mengikuti layar. */
-    container-type: inline-size;
-    max-inline-size: 72rem;
-  }
-
   .quick-capture {
     display: grid;
     gap: var(--space-3);
-    max-inline-size: 45rem;
   }
 
   .capture-result {
@@ -23,19 +16,11 @@
     }
   }
 
-  .dashboard-columns {
-    display: grid;
-    /* Kolom boleh lebih sempit dari judul tugas yang panjang. */
-    grid-template-columns: minmax(0, 1fr);
-    gap: var(--space-6) var(--space-8);
-
-    @container (width >= 48rem) {
-      grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
-    }
-  }
-
+  /* Satu kolom selebar halaman lain, agar judul tidak bergeser saat berpindah halaman. */
+  .dashboard-columns,
   .dashboard-column {
     display: grid;
+    /* Kolom boleh lebih sempit dari judul tugas yang panjang. */
     grid-template-columns: minmax(0, 1fr);
     align-content: start;
     gap: var(--space-6);

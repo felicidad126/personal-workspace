@@ -5,6 +5,7 @@ import {
   checkboxOf,
   contentsOf,
   editorOf,
+  expectEditorFocused,
   expectSaved,
   goOffline,
   headingOf,
@@ -29,12 +30,12 @@ test("catatan, tugas, project, dan database tetap utuh sampai di perangkat lain"
 }) => {
   await test.step("kunjungan pertama", async () => {
     await page.goto(site.url);
-    await expect(headingOf(page)).toHaveText("Dashboard");
+    await expect(headingOf(page)).toHaveText("Dasbor");
     await expect(page.getByText("Belum ada yang dirangkum")).toBeVisible();
   });
 
   await test.step("project dengan tugas", async () => {
-    await openSection(page, "Projects");
+    await openSection(page, "Project");
     await page.getByRole("button", { name: "Project baru" }).click();
     await page.getByRole("textbox", { name: "Nama" }).fill("Renovasi");
     await page.getByRole("button", { name: "Buat project" }).click();
@@ -50,7 +51,7 @@ test("catatan, tugas, project, dan database tetap utuh sampai di perangkat lain"
     await expect(titleOf(page)).toBeFocused();
     await page.keyboard.type("Rencana dapur");
     await page.keyboard.press("Enter");
-    await expect(editorOf(page)).toBeFocused();
+    await expectEditorFocused(page);
     await page.keyboard.type("Keramik putih tulang");
     await page.locator('input[type="file"]').setInputFiles(PNG);
     await expect(editorOf(page).locator("img")).toBeVisible();
@@ -58,7 +59,7 @@ test("catatan, tugas, project, dan database tetap utuh sampai di perangkat lain"
   });
 
   await test.step("database dengan satu baris", async () => {
-    await openSection(page, "Databases");
+    await openSection(page, "Database");
     await page.getByRole("button", { name: "Database baru" }).click();
     await page.getByRole("textbox", { name: "Nama" }).fill("Belanja");
     await page.getByRole("button", { name: "Buat database" }).click();
@@ -81,7 +82,7 @@ test("catatan, tugas, project, dan database tetap utuh sampai di perangkat lain"
   });
 
   const backup = await test.step("backup", async () => {
-    await openSection(page, "Settings");
+    await openSection(page, "Pengaturan");
     const [download] = await Promise.all([
       page.waitForEvent("download"),
       page.getByRole("button", { name: "Buat backup" }).first().click(),
@@ -110,7 +111,7 @@ test("catatan, tugas, project, dan database tetap utuh sampai di perangkat lain"
   await test.step("tanpa internet", async () => {
     await goOffline(context, site);
     await other.reload();
-    await openSection(other, "Notes");
+    await openSection(other, "Catatan");
     await other.getByRole("link", { name: /Rencana dapur/ }).click();
     await expect(editorOf(other)).toContainText("Keramik putih tulang");
     const image = editorOf(other).locator("img");
@@ -124,10 +125,10 @@ test("catatan, tugas, project, dan database tetap utuh sampai di perangkat lain"
     await other.reload();
     await expect(editorOf(other)).toContainText("Keramik putih tulang dan biru");
 
-    await openSection(other, "Databases");
+    await openSection(other, "Database");
     await other.getByRole("link", { name: /Belanja/ }).click();
     await expect(cellAt(other, 0, 0)).toHaveText("Kuas besar");
-    await openSection(other, "Tasks");
+    await openSection(other, "Tugas");
     await expect(checkboxOf(other, "Beli cat")).not.toBeChecked();
     await expect(checkboxOf(other, "Ukur dinding")).toBeHidden();
   });

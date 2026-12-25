@@ -6,6 +6,7 @@ import { describeError } from "@/shared/error-message";
 import { createBackupUi } from "./backup";
 import { createBanners } from "./banners";
 import { createErrorReporter, installGlobalErrorHandlers } from "./error-reporting";
+import { trackInputMode } from "./input-mode";
 import { createModuleRoutes } from "./module-routes";
 import { installPalette, PALETTE_SHORTCUT } from "./palette";
 import { startPwa } from "./pwa";
@@ -77,6 +78,7 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
     const preferences = await settings.load();
     applyTheme(preferences.theme);
 
+    trackInputMode();
     const shell = mountShell(root, {
       banners,
       offline: services.serviceWorker,

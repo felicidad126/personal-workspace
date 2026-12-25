@@ -86,10 +86,9 @@ test.describe("daftar database", () => {
     await expect(page).toHaveTitle("Inventaris · Personal Workspace");
     await expectColumns(page, ["Nama"]);
     await expect(statusOf(page)).toContainText("Belum ada baris");
-    await expect(page.getByRole("link", { name: "Databases" })).toHaveAttribute(
-      "aria-current",
-      "page",
-    );
+    await expect(
+      page.getByRole("link", { name: "Database", exact: true }),
+    ).toHaveAttribute("aria-current", "page");
 
     await chooseFromMenu(page, "Tindakan untuk database ini", "Ganti nama…");
     await expect(name).toHaveValue("Inventaris");
@@ -134,7 +133,7 @@ test.describe("daftar database", () => {
       "“Buku” akan dihapus permanen.",
     );
     await buttonOf(page, "Hapus database").click();
-    await expect(headingOf(page)).toHaveText("Databases");
+    await expect(headingOf(page)).toHaveText("Database");
     await expect(page.getByText("Belum ada database")).toBeVisible();
 
     await page.goto(`/#/databases/${id}`);

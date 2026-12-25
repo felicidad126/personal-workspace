@@ -132,7 +132,7 @@ export function warnWhenStorageIsNearlyFull({
         ? {
             message: `Penyimpanan hampir penuh: ${formatBytes(usage)} dari sekitar ${formatBytes(quota)}. Buat backup, lalu bersihkan lampiran yang tidak dipakai.`,
             action: {
-              label: "Buka Settings",
+              label: "Buka Pengaturan",
               run: () => {
                 location.hash = "#/settings";
               },

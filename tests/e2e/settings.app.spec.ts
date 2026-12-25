@@ -45,7 +45,7 @@ test("perubahan tema diikuti tab lain", async ({ page, context }) => {
   await page.goto("/#/settings");
   const other = await context.newPage();
   await other.goto("/");
-  await expect(other.getByRole("heading", { level: 1 })).toHaveText("Dashboard");
+  await expect(other.getByRole("heading", { level: 1 })).toHaveText("Dasbor");
 
   await page.getByRole("radio", { name: "Gelap" }).check();
 

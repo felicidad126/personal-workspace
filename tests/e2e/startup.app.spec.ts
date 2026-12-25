@@ -7,10 +7,10 @@ test("first run membuat satu workspace, juga setelah refresh dan di dua tab", as
 }) => {
   const other = await context.newPage();
   await Promise.all([page.goto("/"), other.goto("/")]);
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dashboard");
-  await expect(other.getByRole("heading", { level: 1 })).toHaveText("Dashboard");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dasbor");
+  await expect(other.getByRole("heading", { level: 1 })).toHaveText("Dasbor");
   await page.reload();
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dashboard");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dasbor");
 
   expect(await readStore(page, "workspaces")).toHaveLength(1);
 });
@@ -32,7 +32,7 @@ test("memberi tahu bila versi baru di tab lain mengambil alih data", async ({
   context,
 }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dashboard");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dasbor");
   const other = await context.newPage();
   await other.goto("/favicon.svg");
 
@@ -46,7 +46,7 @@ test("menampilkan error tak tertangani sebagai toast yang dapat ditutup", async 
   page,
 }) => {
   await page.goto("/");
-  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dashboard");
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("Dasbor");
 
   await page.evaluate(() => {
     void Promise.reject(new Error("uji"));
