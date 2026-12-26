@@ -1,5 +1,5 @@
 import { spawn, type ChildProcess } from "node:child_process";
-import { mkdir, readFile, rm } from "node:fs/promises";
+import { mkdir, open, readFile, rm } from "node:fs/promises";
 import { homedir } from "node:os";
 import { delimiter, join } from "node:path";
 import { CliError } from "../errors";
@@ -91,6 +91,9 @@ export class Chrome {
     // Sisa dari Chrome sebelumnya akan dikira alamat yang baru.
     await rm(portFileOf(profile), { force: true });
 
+    // Ke file, bukan pipa: Chrome yang tampil tetap menulis setelah CLI selesai.
+    const outputPath = join(profile, "cli-output.log");
+    const output = await open(outputPath, "w", 0o600);
     const child = spawn(
       path,
       [
@@ -101,8 +104,12 @@ export class Chrome {
         ...(process.env.CHROME_FLAGS ?? "").split(" ").filter(Boolean),
         ...(windowUrl ? [`--app=${windowUrl}`] : [...BACKGROUND_FLAGS, "about:blank"]),
       ],
-      { stdio: "ignore", detached: windowUrl !== undefined },
+      {
+        stdio: ["ignore", output.fd, output.fd],
+        detached: windowUrl !== undefined,
+      },
     );
+    // Dipasang sebelum `await` berikutnya, agar Chrome yang langsung berhenti tetap terdeteksi.
     let failure: string | undefined;
     child.once("error", (error) => {
       failure = error.message;
@@ -110,6 +117,7 @@ export class Chrome {
     child.once("exit", (code) => {
       failure ??= `berhenti dengan kode ${code ?? "tidak dikenal"}`;
     });
+    await output.close();
 
     const deadline = Date.now() + START_TIMEOUT_MS;
     while (failure === undefined && Date.now() < deadline) {
@@ -122,9 +130,13 @@ export class Chrome {
       await new Promise((resolve) => setTimeout(resolve, POLL_INTERVAL_MS));
     }
     child.kill();
+    const printed = await readFile(outputPath, "utf8").catch(() => "");
     throw new CliError(
       "browser",
-      `Chrome tidak dapat dibuka (${failure ?? "tidak menjawab"}). Tutup jendela Personal Workspace yang dibuka CLI ini, lalu coba lagi.`,
+      explainPrinted(printed) ??
+        (child.exitCode === 0
+          ? "Jendela Personal Workspace milik CLI sudah terbuka, tetapi tidak dapat dihubungi. Tutup jendela itu, lalu coba lagi."
+          : `${path} tidak dapat dibuka (${failure ?? "tidak menjawab"}). Keluarannya ada di ${outputPath}.`),
     );
   }
 
@@ -161,6 +173,21 @@ export class Chrome {
     await exited;
     await this.connection.close();
   }
+}
+
+/** Penyebab yang disebut Chrome sendiri, dan jalan keluarnya. */
+function explainPrinted(output: string): string | undefined {
+  const [, library] = /loading shared libraries: ([^:\s]+)/.exec(output) ?? [];
+  if (library) {
+    return `Chrome tidak dapat berjalan karena pustaka sistem ${library} tidak ada. Pasang Chrome lewat pengelola paket sistem, atau kelola file backup dengan “use <file.zip>”.`;
+  }
+  if (/Missing X server|platform failed to initialize/i.test(output)) {
+    return "Komputer ini tidak memiliki layar untuk menampilkan jendela. Pakai “use --browser” agar aplikasinya dikelola tanpa jendela.";
+  }
+  if (/Running as root without --no-sandbox/.test(output)) {
+    return "Chrome menolak dijalankan sebagai root. Jalankan CLI ini sebagai pengguna biasa.";
+  }
+  return undefined;
 }
 
 const portFileOf = (profile: string): string => join(profile, "DevToolsActivePort");

@@ -50,9 +50,17 @@ class Sandbox {
 
   readonly pathOf = (name: string): string => join(this.folder, name);
 
-  readonly cli = (args: string[], stdin = ""): Promise<Result> =>
+  readonly cli = (
+    args: string[],
+    stdin = "",
+    extra: NodeJS.ProcessEnv = {},
+  ): Promise<Result> =>
     new Promise((resolve) => {
-      const env = { ...process.env, PERSONAL_WORKSPACE_CLI_HOME: this.pathOf("home") };
+      const env = {
+        ...process.env,
+        PERSONAL_WORKSPACE_CLI_HOME: this.pathOf("home"),
+        ...extra,
+      };
       const child = execFile(
         process.execPath,
         [PROGRAM, ...args],
@@ -263,6 +271,30 @@ describe.concurrent("program", () => {
     // Program pemanggil tetap tahu bahwa ada perintah yang gagal.
     expect(code).toBe(1);
   });
+
+  it.skipIf(process.platform === "win32").for<[number, string, string]>([
+    [
+      127,
+      "chrome: error while loading shared libraries: libatk-1.0.so.0: cannot open shared object file",
+      "pustaka sistem libatk-1.0.so.0 tidak ada",
+    ],
+    [1, "ERROR:ozone_platform_x11.cc Missing X server or $DISPLAY", "use --browser"],
+    [1, "Running as root without --no-sandbox is not supported.", "pengguna biasa"],
+    [0, "Opening in existing browser session.", "Tutup jendela itu"],
+    [3, "sebab lain", "cli-output.log"],
+  ])(
+    "menjelaskan mengapa Chrome tidak dapat dibuka: kode %i, %s",
+    async ([code, output, message], { sandbox }) => {
+      const { cli, pathOf } = sandbox;
+      const script = `#!/bin/sh\necho '${output}' >&2\nexit ${code}\n`;
+      await writeFile(pathOf("chrome"), script, { mode: 0o755 });
+      const result = await cli(["open"], "", { CHROME_PATH: pathOf("chrome") });
+      expect(result).toMatchObject({ code: 1, stdout: "" });
+      expect(result.stderr).toContain(message);
+      // Workspace yang gagal dibuka tidak ikut terpilih.
+      expect((await cli(["status"])).stdout).toContain("belum dipilih");
+    },
+  );
 
   it("membaca isi catatan dari masukan standar", async ({ sandbox }) => {
     const { cli, json } = sandbox;

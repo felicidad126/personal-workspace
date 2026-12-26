@@ -35,10 +35,14 @@ npm run build:cli
 npm link           # memasang perintah cli-anything-personal-workspace
 ```
 
+Bila perintahnya tidak ditemukan, tambahkan folder yang ditampilkan `npm prefix -g` (di macOS dan Linux, subfolder `bin`-nya) ke `PATH`, atau pakai `node <folder repository>/dist-cli/main.js` sebagai gantinya.
+
 Data aplikasi hanya ada di browser, jadi pilih dulu yang dikelola:
 
 - **Aplikasi di komputer.** `open` membuka jendela Chrome atau Edge khusus CLI, yang langsung ikut berubah saat perintah dijalankan. Isinya terpisah dari browser sehari-hari; pindahkan data lama sekali dengan backup lalu pulihkan di jendela itu.
 - **File backup**, misalnya dari ponsel. `use backup.zip` mengubah file itu tanpa membuka browser. Pulihkan filenya di aplikasi setelah selesai. **Pemulihan mengganti seluruh isi**, jadi jangan mengubah apa pun di aplikasi di antaranya.
+
+Di komputer tanpa layar, `use --browser` mengelola aplikasi tanpa menampilkan jendela. Itu tetap membutuhkan Chrome yang dapat berjalan; bila tidak ada, pakai file backup.
 
 ```sh
 cli-anything-personal-workspace open

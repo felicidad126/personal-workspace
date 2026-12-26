@@ -15,6 +15,8 @@ Di folder repository, dengan Node.js 22.12 atau lebih baru:
 npm ci && npm run build:cli && npm link
 ```
 
+Bila perintahnya tidak ditemukan setelah itu, pakai `node <folder repository>/dist-cli/main.js`.
+
 ## Memilih workspace
 
 `status` menyebut yang sedang dipilih. Bila belum ada, tanyakan kepada pengguna mana yang dipakai:

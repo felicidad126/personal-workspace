@@ -250,8 +250,21 @@ function joinDocuments(first: RichTextNode, second: RichTextNode): RichTextNode 
   while (blocks.at(-1)?.type === "paragraph" && !blocks.at(-1)?.content?.length) {
     blocks.pop();
   }
-  return { ...first, content: [...blocks, ...(second.content ?? [])] };
+  const [next, ...rest] = second.content ?? [];
+  const last = blocks.at(-1);
+  if (!last || !next || !isSameList(last, next)) {
+    return { ...first, content: [...blocks, ...(next ? [next] : []), ...rest] };
+  }
+  const items = [...(last.content ?? []), ...(next.content ?? [])];
+  return {
+    ...first,
+    content: [...blocks.slice(0, -1), { ...last, content: items }, ...rest],
+  };
 }
+
+/** Butir yang ditambahkan setelah daftar sejenis melanjutkan daftar itu, seperti di editor. */
+const isSameList = (last: RichTextNode, next: RichTextNode): boolean =>
+  last.type === next.type && ["bulletList", "orderedList"].includes(last.type);
 
 function replaceText(
   document: RichTextNode,

@@ -150,6 +150,15 @@ it("menulis catatan dari Markdown tanpa kehilangan heading", async () => {
   expect(await content("agenda")).toBe("# Agenda\n\n# Pembukaan\n\nIsi\n");
   await run("note update", { note: "agenda", append: "# Penutup" });
   expect(await content("agenda")).toBe("# Agenda\n\n# Pembukaan\n\nIsi\n\n# Penutup\n");
+  // Butir baru melanjutkan daftar sejenis di atasnya, tetapi bukan daftar jenis lain.
+  await run("note update", { note: "rapat", append: "- kedua\n\nPenutup" });
+  await run("note update", { note: "rapat", append: "1. nomor" });
+  await run("note update", { note: "rapat", append: "1. lanjut\n2. akhir" });
+  await run("note update", { note: "rapat", append: "- lain" });
+  expect(await content("rapat")).toBe(
+    "# Rapat\n\n- butir **tebal**\n- kedua\n\nPenutup\n\n1. nomor\n2. lanjut\n3. akhir\n\n- lain\n",
+  );
+
   // Hasil `note get` dapat disunting lalu dikembalikan apa adanya.
   const edited = (await content("agenda")).replace("# Agenda", "# Agenda baru");
   await run("note update", { note: "agenda", content: edited });
