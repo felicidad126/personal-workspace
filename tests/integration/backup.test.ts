@@ -458,15 +458,16 @@ describe("restore yang gagal di tengah", () => {
 });
 
 describe("backup dari skema lama", () => {
-  const v2: Migration = async (_db, tx) => {
+  /** Migrasi yang mengubah isi, seperti yang mungkin datang di versi berikutnya. */
+  const rename: Migration = async (_db, tx) => {
     let cursor = await tx.objectStore("pages").openCursor();
     while (cursor) {
       const page = cursor.value as { title: string };
-      await cursor.update({ ...page, title: `${page.title} (v2)` });
+      await cursor.update({ ...page, title: `${page.title} (baru)` });
       cursor = await cursor.continue();
     }
   };
-  const migrations = [...MIGRATIONS, v2];
+  const migrations = [...MIGRATIONS, rename];
   const expectNoTemporaryDatabase = async () => {
     const names = (await indexedDB.databases()).map(({ name }) => name);
     expect(names).not.toContain("personal-workspace-migration");
@@ -476,8 +477,8 @@ describe("backup dari skema lama", () => {
     const backup = await openBackup(await createFile(), ignoreProgress, migrations);
 
     expect(backup.rows.pages).toEqual([
-      expect.objectContaining({ title: "Rencana <b>cat</b> (v2)" }),
-      expect.objectContaining({ title: " (v2)" }),
+      expect.objectContaining({ title: "Rencana <b>cat</b> (baru)" }),
+      expect.objectContaining({ title: " (baru)" }),
     ]);
     expect(backup.rows.tasks).toEqual(await db.getAll("tasks"));
     await expectNoTemporaryDatabase();

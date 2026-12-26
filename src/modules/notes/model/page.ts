@@ -18,6 +18,10 @@ export const pageSchema = baseEntitySchema.extend({
     .array(tagSchema)
     .refine((tags) => new Set(tags).size === tags.length, "Tag tidak boleh ganda"),
   projectId: idSchema.exactOptional(),
+  /** Halaman yang memuatnya. Tanpa ini, halaman berada di tingkat teratas. */
+  parentId: idSchema.exactOptional(),
+  /** Urutan di antara saudaranya; lihat `orderOf`. Hanya ada setelah dipindahkan. */
+  position: z.number().exactOptional(),
   pinned: z.boolean(),
   archived: z.boolean(),
   /** Versi skema dokumen editor, bukan versi database. */

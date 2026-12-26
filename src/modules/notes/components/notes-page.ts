@@ -7,6 +7,7 @@ import { emptyState } from "@/shared/components/empty-state";
 import { chevronDownIcon, moreIcon } from "@/shared/components/icons";
 import { menuButton } from "@/shared/components/menu";
 import { pageHeader } from "@/shared/components/page-header";
+import { progressBar } from "@/shared/components/progress-bar";
 import { segmented } from "@/shared/components/segmented";
 import { select } from "@/shared/components/select";
 import { formatDateTime } from "@/shared/format";
@@ -15,10 +16,9 @@ import { mountView, type Unmount } from "@/shared/view";
 import { NOTE_TEMPLATES } from "../model/note-template";
 import { titleOf, type Page } from "../model/page";
 import { excerptOf } from "../model/rich-text";
-import type { NewNote, NoteProperties, NoteService } from "../services/note-service";
-import type { NoteSessions } from "../services/note-session";
-import { deleteItem, noteFlagItems } from "./note-actions";
-import { IMPORTED_FILES, importNote } from "./note-files";
+import type { NoteDirectory } from "../services/note-directory";
+import type { NoteActions } from "./note-actions";
+import { IMPORTED_FILES, importFiles, type ImportDeps } from "./note-import";
 
 type NotesView = "active" | "pinned" | "archived";
 
@@ -31,13 +31,12 @@ export interface NotesFilter {
 export const createNotesFilter = (): Store<NotesFilter> =>
   createStore<NotesFilter>({ view: "active", tag: "" });
 
-export interface NotesPageDeps {
-  notes: NoteService;
-  sessions: NoteSessions;
+export interface NotesPageDeps extends Omit<ImportDeps, "onProgress"> {
+  directory: NoteDirectory;
+  actions: NoteActions;
   events: EventBus<DomainEvent>;
   filter: Store<NotesFilter>;
   openNote: (id: ID) => void;
-  onError: (error: unknown) => void;
 }
 
 type NoteSummary = Omit<Page, "content"> & { excerpt: string };
@@ -45,6 +44,8 @@ type NoteSummary = Omit<Page, "content"> & { excerpt: string };
 interface NotesPageState extends NotesFilter {
   /** `undefined` sampai pemuatan pertama selesai. */
   notes: NoteSummary[] | undefined;
+  /** Bagian impor yang sudah selesai, dari 0 sampai 1. */
+  importing?: number | undefined;
 }
 
 const VIEWS: readonly { value: NotesView; label: string }[] = [
@@ -56,7 +57,8 @@ const VIEWS: readonly { value: NotesView; label: string }[] = [
 const EMPTY_VIEWS: Record<NotesView, { title: string; description: string }> = {
   active: {
     title: "Belum ada catatan",
-    description: "Buat catatan baru, atau impor file Markdown atau HTML yang sudah ada.",
+    description:
+      "Buat catatan baru, atau impor file Markdown, HTML, atau ZIP dari Docmost.",
   },
   pinned: {
     title: "Belum ada yang disematkan",
@@ -85,8 +87,9 @@ export function filterNotes<T extends Pick<Page, "pinned" | "archived" | "tags">
 }
 
 export function mountNotesPage(root: HTMLElement, deps: NotesPageDeps): Unmount {
-  const { notes, sessions, events, filter, openNote, onError } = deps;
+  const { notes, directory, actions, events, filter, openNote, onError } = deps;
   const store = createStore<NotesPageState>({ notes: undefined, ...filter.get() });
+  let isMounted = true;
 
   const load = async () => {
     const pages = await notes.list();
@@ -101,37 +104,25 @@ export function mountNotesPage(root: HTMLElement, deps: NotesPageDeps): Unmount 
     filter.set(changes);
     store.set(changes);
   };
-  const create = (input?: NewNote) => {
-    notes
-      .create(input)
-      .then(({ id }) => {
-        openNote(id);
-      })
-      .catch(onError);
-  };
   const pickImport = () => {
     root.querySelector<HTMLInputElement>("input[type=file]")?.click();
   };
-  const importFile = ({ currentTarget }: Event) => {
+  const runImport = async (files: File[]) => {
+    store.set({ importing: 0 });
+    const onProgress = (importing: number) => {
+      store.set({ importing });
+    };
+    const id = await importFiles(files, { ...deps, onProgress });
+    store.set({ importing: undefined });
+    // Pengguna yang sudah membuka halaman lain tidak dipindahkan lagi.
+    if (id && isMounted) openNote(id);
+  };
+  const onFilesPicked = ({ currentTarget }: Event) => {
     const input = currentTarget as HTMLInputElement;
-    const [file] = input.files ?? [];
-    if (!file) return;
-    importNote(file, notes)
-      .then(({ id }) => {
-        openNote(id);
-      })
-      .catch(onError);
+    const files = [...(input.files ?? [])];
     input.value = "";
+    if (files.length > 0) runImport(files).catch(onError);
   };
-  const actions = {
-    update: (id: ID, properties: NoteProperties) => {
-      sessions.update(id, properties).catch(onError);
-    },
-    remove: (id: ID) => {
-      sessions.delete(id).catch(onError);
-    },
-  };
-
   const createControls = html`
     <div class="button-row">
       <button
@@ -139,7 +130,7 @@ export function mountNotesPage(root: HTMLElement, deps: NotesPageDeps): Unmount 
         data-variant="primary"
         type="button"
         @click=${() => {
-          create();
+          actions.create();
         }}
       >
         Catatan baru
@@ -152,43 +143,54 @@ export function mountNotesPage(root: HTMLElement, deps: NotesPageDeps): Unmount 
           ...NOTE_TEMPLATES.map((template) => ({
             label: template.label,
             onSelect: () => {
-              create(template.create(new Date()));
+              actions.create(template.create(new Date()));
             },
           })),
-          { label: "Impor Markdown atau HTML…", onSelect: pickImport },
+          { label: "Impor Markdown, HTML, atau ZIP…", onSelect: pickImport },
         ],
       })}
       <input
         type="file"
         hidden
+        multiple
         aria-label="File untuk diimpor"
         accept=${IMPORTED_FILES}
-        @change=${importFile}
+        @change=${onFilesPicked}
       />
     </div>
   `;
 
-  const listItem = (note: NoteSummary): TemplateResult => html`
-    <li class="note-item">
-      <div class="note-summary">
-        <a href="#/notes/${note.id}">${titleOf(note)}</a>
-        ${note.excerpt ? html`<p class="note-excerpt">${note.excerpt}</p>` : nothing}
-        <p class="note-meta">
-          ${note.pinned ? html`<strong>Disematkan</strong>` : nothing}
-          <span>Diubah ${formatDateTime(note.updatedAt)}</span>
-          ${note.tags.map((tag) => html`<span>#${tag}</span>`)}
-        </p>
-      </div>
-      ${menuButton({
-        id: `note-menu-${note.id}`,
-        className: "icon-button",
-        content: html`
-          ${moreIcon}<span class="visually-hidden">Tindakan untuk ${titleOf(note)}</span>
-        `,
-        items: [...noteFlagItems(note, actions), deleteItem(note, actions)],
-      })}
-    </li>
-  `;
+  const listItem = (note: NoteSummary): TemplateResult => {
+    const path = directory.pathOf(note.id);
+    return html`
+      <li class="note-item">
+        <div class="note-summary">
+          <a href="#/notes/${note.id}">${titleOf(note)}</a>
+          ${note.excerpt ? html`<p class="note-excerpt">${note.excerpt}</p>` : nothing}
+          <p class="note-meta">
+            ${note.pinned ? html`<strong>Disematkan</strong>` : nothing}
+            ${path ? html`<span>di ${path}</span>` : nothing}
+            <span>Diubah ${formatDateTime(note.updatedAt)}</span>
+            ${note.tags.map((tag) => html`<span>#${tag}</span>`)}
+          </p>
+        </div>
+        ${menuButton({
+          id: `note-menu-${note.id}`,
+          className: "icon-button",
+          content: html`
+            ${moreIcon}<span class="visually-hidden"
+              >Tindakan untuk ${titleOf(note)}</span
+            >
+          `,
+          items: () => [
+            ...actions.placeItems(note),
+            ...actions.flagItems(note),
+            actions.deleteItem(note),
+          ],
+        })}
+      </li>
+    `;
+  };
 
   const results = ({ notes: all, view, tag }: NotesPageState) => {
     if (!all) return nothing;
@@ -217,6 +219,11 @@ export function mountNotesPage(root: HTMLElement, deps: NotesPageDeps): Unmount 
     return html`
       <div class="page">
         ${pageHeader("Catatan")} ${createControls}
+        ${
+          state.importing === undefined
+            ? nothing
+            : progressBar("Mengimpor…", state.importing)
+        }
         <div class="filters">
           ${segmented({
             label: "Tampilan",
@@ -248,8 +255,13 @@ export function mountNotesPage(root: HTMLElement, deps: NotesPageDeps): Unmount 
   });
 
   const stopLoading = keepLoaded(events, ["page.saved", "page.deleted"], load, onError);
+  const stopFollowing = directory.subscribe(() => {
+    store.set({});
+  });
 
   return () => {
+    isMounted = false;
+    stopFollowing();
     stopLoading();
     unmount();
   };

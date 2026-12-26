@@ -8,7 +8,7 @@ import { AutosaveQueue, type SaveStatus } from "./autosave-queue";
 import type { NoteProperties, NoteService } from "./note-service";
 
 export type NoteEdit = Patch<
-  Pick<Page, "title" | "content" | "tags" | "pinned" | "archived" | "projectId">
+  Pick<Page, "title" | "content" | "tags" | "pinned" | "projectId">
 >;
 
 export interface NoteSessionState {
@@ -200,26 +200,32 @@ export class NoteSessions {
   async update(id: ID, properties: NoteProperties): Promise<void> {
     const session = this.#sessions.get(id);
     if (!session) return this.#notes.update(id, properties);
-    session.edit(properties);
-    return session.flush();
+    const { archived, ...edits } = properties;
+    if (Object.keys(edits).length > 0) session.edit(edits);
+    await session.flush();
+    // Halaman di dalamnya ikut berubah, jadi tidak cukup lewat sesi catatan ini.
+    if (archived !== undefined) await this.#notes.update(id, { archived });
   }
 
-  async delete(id: ID): Promise<void> {
-    const session = this.#sessions.get(id);
-    await session?.discard();
-    this.#sessions.delete(id);
+  /** `within` adalah halaman di dalamnya, yang ikut terhapus. */
+  async delete(id: ID, within: readonly ID[] = []): Promise<void> {
+    for (const deleted of [id, ...within]) {
+      await this.#sessions.get(deleted)?.discard();
+      this.#sessions.delete(deleted);
+    }
     await this.#notes.delete(id);
   }
 
   /** Menyimpan versi di sesi sebagai catatan baru, untuk konflik yang tidak dapat disatukan. */
   async saveAsCopy(session: NoteSession): Promise<Page> {
     const { page } = session.state;
-    const { title, content, tags, projectId } = page;
+    const { title, content, tags, projectId, parentId } = page;
     const copy = await this.#notes.create({
       title,
       content,
       tags,
       ...(projectId && { projectId }),
+      ...(parentId && { parentId }),
     });
     await session.discard();
     this.#sessions.delete(page.id);

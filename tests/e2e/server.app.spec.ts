@@ -9,6 +9,7 @@ import {
   editorOf,
   expectSaved,
   headingOf,
+  mainOf,
   overflowOf,
   PNG,
   readStore,
@@ -181,7 +182,7 @@ test("bekerja saat server mati, lalu menyimpan kedua versi yang bentrok", async 
   await server.start();
   for (const page of [laptop, phone]) await page.goto(`${server.url}#/notes`);
   for (const page of [laptop, phone]) {
-    const titles = page.getByRole("link", { name: /^Rencana/ });
+    const titles = mainOf(page).getByRole("link", { name: /^Rencana/ });
     await expect(titles).toHaveCount(2, { timeout: 18_000 });
     await expect(offlineNote(page)).toHaveCount(0);
   }
@@ -222,9 +223,11 @@ test("memulihkan backup mengganti data di semua perangkat", async ({
   await dialog.getByRole("button", { name: "Selesai" }).click();
 
   await phone.goto(`${server.url}#/projects`);
-  await expect(phone.getByRole("link", { name: "Renovasi" })).toBeVisible();
+  await expect(mainOf(phone).getByRole("link", { name: "Renovasi" })).toBeVisible();
   await phone.goto(`${server.url}#/notes`);
-  await expect(phone.getByRole("link", { name: "Hanya di server" })).toHaveCount(0);
+  await expect(mainOf(phone).getByRole("link", { name: "Hanya di server" })).toHaveCount(
+    0,
+  );
 });
 
 test("sesi yang dicabut meminta masuk lagi tanpa kehilangan tulisan", async ({
@@ -242,7 +245,9 @@ test("sesi yang dicabut meminta masuk lagi tanpa kehilangan tulisan", async ({
   await phone.getByRole("button", { name: "Masuk lagi" }).click();
   await signIn(phone, "kata sandi baru");
   await phone.goto(`${server.url}#/notes`);
-  await expect(phone.getByRole("link", { name: "Setelah dicabut" })).toBeVisible();
+  await expect(
+    mainOf(phone).getByRole("link", { name: "Setelah dicabut" }),
+  ).toBeVisible();
 });
 
 test("keluar dapat menghapus data di perangkat ini, bukan di server", async ({
@@ -264,7 +269,7 @@ test("keluar dapat menghapus data di perangkat ini, bukan di server", async ({
   expect(await readStore(page, "pages")).toEqual([]);
   await signIn(page);
   await page.goto(`${server.url}#/notes`);
-  await expect(page.getByRole("link", { name: "Tetap di server" })).toBeVisible();
+  await expect(mainOf(page).getByRole("link", { name: "Tetap di server" })).toBeVisible();
 });
 
 test("perubahan lewat CLI langsung tampil di aplikasi", async ({
@@ -315,7 +320,9 @@ test.describe("dengan service worker", () => {
     await server.stop();
     await page.goto(`${server.url}#/notes`);
     await page.reload();
-    await expect(page.getByRole("link", { name: "Dibaca di jalan" })).toBeVisible();
+    await expect(
+      mainOf(page).getByRole("link", { name: "Dibaca di jalan" }),
+    ).toBeVisible();
     await expect(offlineNote(page).first()).toBeVisible();
     await createNote(page, server, "Ditulis di jalan");
     await expectSaved(page);

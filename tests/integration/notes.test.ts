@@ -35,7 +35,7 @@ function openTab() {
     workspaceId: WORKSPACE_ID,
     transactions: new IdbTransactionRunner(db),
     pages,
-    relations: new IdbPageRelations(db, tasks, attachments),
+    relations: new IdbPageRelations(db, pages, tasks, attachments),
     events,
   });
   const onError = vi.fn();

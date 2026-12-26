@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { expect, type Page } from "@playwright/test";
+import { docmostFiles, zipOf } from "../docmost-export";
 import { expectAccessible } from "./audit";
 import {
   chooseFromMenu,
@@ -9,12 +10,14 @@ import {
   pressSearchShortcut,
   pressTab,
   test,
+  titleOf,
 } from "./support";
 
-/** ID di dalam tests/fixtures/backup-v1.zip. */
+/** ID di dalam tests/fixtures/backup-v2.zip. */
 const id = (n: number) => `00000000-0000-4000-8000-${String(n).padStart(12, "0")}`;
 const NOTE_WITH_FILES = id(3);
 const NOTE_WITH_ALL_BLOCKS = id(21);
+const NOTE_WITHIN = id(40);
 const PROJECT = id(2);
 const DATABASE = id(30);
 
@@ -23,6 +26,7 @@ const PAGES = [
   ["/notes", "Catatan"],
   [`/notes/${NOTE_WITH_FILES}`, undefined],
   [`/notes/${NOTE_WITH_ALL_BLOCKS}`, undefined],
+  [`/notes/${NOTE_WITHIN}`, undefined],
   ["/tasks", "Tugas"],
   ["/projects", "Project"],
   [`/projects/${PROJECT}`, "Renovasi"],
@@ -45,7 +49,7 @@ async function restoreExample(page: Page): Promise<void> {
   await page.goto("/#/settings");
   await page
     .locator('[data-section="backup"] input[type=file]')
-    .setInputFiles(join(import.meta.dirname, "../fixtures/backup-v1.zip"));
+    .setInputFiles(join(import.meta.dirname, "../fixtures/backup-v2.zip"));
   const dialog = page.getByRole("dialog");
   await dialog.getByRole("button", { name: "Pulihkan data" }).click();
   await dialog.getByRole("button", { name: "Selesai" }).click();
@@ -97,6 +101,31 @@ for (const [device, viewport] of [
         await chooseFromMenu(page, "Tindakan untuk Beli cat", "Hapus…");
         await check("konfirmasi hapus");
 
+        await page.goto(`/#/notes/${NOTE_WITHIN}`);
+        await editorOf(page).getByRole("button", { name: "Isi Rincian ukuran" }).click();
+        await expectAccessible(page, "blok lipat terbuka");
+        await editorOf(page).locator("> p").click();
+        await page.keyboard.type("/");
+        await expect(page.getByRole("listbox", { name: "Bentuk blok" })).toBeVisible();
+        await expectAccessible(page, "menu garis miring");
+        await page.keyboard.press("Backspace");
+        await page.getByRole("button", { name: "Blok", exact: true }).click();
+        await expect(page.getByRole("menuitem", { name: "Naikkan blok" })).toBeVisible();
+        await expectAccessible(page, "menu blok");
+        await page.keyboard.press("Escape");
+        await chooseFromMenu(page, "Tindakan untuk catatan ini", "Pindahkan ke…");
+        await check("pemilih halaman");
+
+        await page.goto("/#/notes");
+        await page.getByLabel("File untuk diimpor").setInputFiles({
+          name: "ekspor.zip",
+          mimeType: "application/zip",
+          buffer: Buffer.from(zipOf(docmostFiles())),
+        });
+        await check("hasil impor");
+        // Menutup laporannya membuka halaman yang diimpor.
+        await expect(titleOf(page)).toHaveValue("ekspor");
+
         await page.goto("/#/projects");
         await page.getByRole("button", { name: "Project baru" }).click();
         await page.getByRole("button", { name: "Buat project" }).click();
@@ -116,6 +145,8 @@ test("setiap halaman dapat dijelajahi dengan Tab, dan fokusnya selalu terlihat",
   page,
   context,
 }) => {
+  // Ratusan kali Tab di belasan halaman.
+  test.slow();
   await restoreExample(page);
   // Cadangan contohnya dibuat dengan sidebar tersembunyi.
   await page.getByRole("button", { name: "Tampilkan sidebar" }).click();

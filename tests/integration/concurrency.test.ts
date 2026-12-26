@@ -52,6 +52,7 @@ function openTab(db: Database) {
     pages,
     relations: new IdbPageRelations(
       db,
+      pages,
       tasks,
       new IdbEntityRepository(db, "attachments", options),
     ),

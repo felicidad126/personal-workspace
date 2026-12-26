@@ -65,7 +65,10 @@ export const isImage = (mimeType: string): boolean => mimeType.startsWith("image
  * ekstensi, bukan dari `file.type`, sehingga isi yang menyamar tidak pernah disajikan
  * sebagai jenis di luar daftar.
  */
-export function inspectFile(file: File): { name: string; mimeType: string } {
+export function inspectFile(file: Pick<File, "name" | "size">): {
+  name: string;
+  mimeType: string;
+} {
   const name = cleanFileName(file.name);
   const mimeType = typeOf(name);
   if (!mimeType) throw new FileRejectedError(name, "unsupported");

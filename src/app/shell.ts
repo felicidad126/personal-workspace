@@ -7,7 +7,7 @@ import {
   searchIcon,
   sidebarIcon,
 } from "@/shared/components/icons";
-import { mountView } from "@/shared/view";
+import { mountView, type Unmount } from "@/shared/view";
 import type { Banner, Banners } from "./banners";
 import type { ConnectionStatus } from "./connection";
 import { isCurrentSection, NAVIGATION } from "./navigation";
@@ -22,6 +22,8 @@ export interface ShellOptions {
   onSearch: () => void;
   /** `label` untuk ditampilkan, `keys` untuk screen reader. */
   searchShortcut: { label: string; keys: string };
+  /** Bagian di bawah navigasi, di sidebar dan di drawer. `name` berbeda di setiap tempat. */
+  mountPages: (root: HTMLElement, name: string) => Unmount;
 }
 
 export interface Shell {
@@ -106,6 +108,16 @@ export function mountShell(root: HTMLElement, options: ShellOptions): Shell {
     store.set({ connection: options.connection.text });
   });
 
+  // Dibuat di luar template supaya lit-html tidak menyentuh isinya.
+  const pagesIn = (name: string): HTMLElement => {
+    const host = document.createElement("div");
+    host.className = "page-tree";
+    options.mountPages(host, name);
+    return host;
+  };
+  const sidebarPages = pagesIn("sidebar-pages");
+  const drawerPages = pagesIn("drawer-pages");
+
   const element = (selector: string): HTMLElement => {
     const found = root.querySelector<HTMLElement>(selector);
     if (!found) throw new Error(`Elemen shell ${selector} tidak ditemukan`);
@@ -166,7 +178,7 @@ export function mountShell(root: HTMLElement, options: ShellOptions): Shell {
             ${searchIcon} Cari
             <kbd aria-hidden="true">${options.searchShortcut.label}</kbd>
           </button>
-          ${navigationList(path)} ${connectionNote(connection)}
+          ${navigationList(path)} ${sidebarPages} ${connectionNote(connection)}
         </nav>
         <div class="shell-main">
           <header class="topbar">
@@ -223,7 +235,7 @@ export function mountShell(root: HTMLElement, options: ShellOptions): Shell {
               ${closeIcon}<span class="visually-hidden">Tutup menu</span>
             </button>
           </div>
-          <nav aria-label="Utama">${navigationList(path)}</nav>
+          <nav aria-label="Utama">${navigationList(path)} ${drawerPages}</nav>
         </div>
       </dialog>
     `,
@@ -237,6 +249,8 @@ export function mountShell(root: HTMLElement, options: ShellOptions): Shell {
   return {
     outlet: element("#content"),
     setPath(path) {
+      // Halaman baru yang dibuat dari drawer dibuka tanpa klik pada tautan.
+      drawer().close();
       store.set({ path });
     },
   };

@@ -1,0 +1,190 @@
+/* Susunan halaman: di sidebar dan drawer, dan di halaman catatan. */
+@layer components {
+  .tree-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-block-size: 2.25rem;
+    margin-block-start: var(--space-4);
+    padding-inline-start: var(--space-3);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+    font-weight: 600;
+  }
+
+  .tree-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tree-row {
+    display: flex;
+    align-items: center;
+    /* Setelah beberapa tingkat, judulnya lebih penting daripada lekukannya. */
+    padding-inline-start: calc(min(var(--depth), 6) * var(--space-3));
+    border-radius: var(--radius-sm);
+
+    &:hover,
+    &:has([aria-current]) {
+      background: var(--color-accent-soft);
+    }
+
+    a {
+      flex: 1;
+      min-inline-size: 0;
+      padding-block: var(--space-1);
+      overflow: hidden;
+      border-radius: var(--radius-sm);
+      color: var(--color-text);
+      text-decoration: none;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      &[aria-current] {
+        font-weight: 600;
+      }
+
+      /* Barisnya memotong teks, jadi garis fokus di luar tautan akan terpotong. */
+      &:focus-visible {
+        outline-offset: -2px;
+      }
+    }
+  }
+
+  .tree-toggle,
+  .tree-action {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 2rem;
+    block-size: 2rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text-muted);
+
+    .icon {
+      inline-size: 1.125rem;
+      block-size: 1.125rem;
+    }
+
+    &:focus-visible {
+      outline-offset: -2px;
+    }
+  }
+
+  button:is(.tree-toggle, .tree-action) {
+    cursor: pointer;
+
+    &:hover {
+      color: var(--color-text);
+    }
+  }
+
+  .tree-toggle[aria-expanded="true"] .icon {
+    rotate: 90deg;
+  }
+
+  .tree-more {
+    min-block-size: 2rem;
+    padding-inline: var(--space-3);
+    border: 0;
+    background: none;
+    color: var(--color-accent);
+    font-size: var(--text-sm);
+    cursor: pointer;
+  }
+
+  /* Tombolnya tetap ada bagi keyboard dan screen reader, hanya baru terlihat saat dituju. */
+  @media (hover: hover) {
+    .tree-row:not(:hover, :focus-within, :has(:popover-open)) .tree-action {
+      opacity: 0;
+    }
+  }
+
+  @media (pointer: coarse) {
+    .tree-row a {
+      padding-block: var(--space-2);
+    }
+
+    .tree-toggle,
+    .tree-action {
+      block-size: 2.75rem;
+    }
+
+    .tree-action {
+      inline-size: 2.75rem;
+    }
+
+    .tree-more {
+      min-block-size: 2.75rem;
+    }
+  }
+
+  .breadcrumbs {
+    min-inline-size: 0;
+
+    ol {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0 var(--space-2);
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    li {
+      display: flex;
+      align-items: center;
+      min-inline-size: 0;
+      max-inline-size: 100%;
+      gap: var(--space-2);
+
+      &:not(:last-child)::after {
+        color: var(--color-text-muted);
+        content: "/" / "";
+      }
+    }
+
+    li:not(:first-child) a {
+      max-inline-size: 14rem;
+      padding-block: var(--space-2);
+      overflow: hidden;
+      text-decoration: none;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+
+      &:hover {
+        text-decoration: underline;
+      }
+    }
+  }
+
+  .subpage-list {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+
+    a {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+      min-block-size: 2.5rem;
+      color: var(--color-text);
+      overflow-wrap: anywhere;
+    }
+
+    .icon {
+      flex: none;
+      color: var(--color-text-muted);
+    }
+  }
+
+  .picker-path {
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+  }
+}

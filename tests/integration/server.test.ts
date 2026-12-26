@@ -4,7 +4,7 @@ import { join } from "node:path";
 import { PassThrough } from "node:stream";
 import { describe, expect, it, vi } from "vitest";
 import { openBackup } from "@/infrastructure/backup/open-backup";
-import type { PushChange } from "@/modules/sync/model/protocol";
+import { SYNC_PROTOCOL, type PushChange } from "@/modules/sync/model/protocol";
 import { AttachmentFiles } from "../../server/src/attachment-files";
 import { SyncDatabase } from "../../server/src/sync-database";
 import {
@@ -53,7 +53,7 @@ describe("masuk", () => {
     ]);
     expect(responses.map(({ status }) => status)).toEqual(Array(7).fill(401));
     expect(await (await client.fetch("/api/session")).json()).toEqual({
-      protocol: 1,
+      protocol: SYNC_PROTOCOL,
       isSignedIn: false,
     });
   });
@@ -137,7 +137,7 @@ describe("batas permintaan", () => {
     expect(await statusOf({ "sec-fetch-site": "cross-site" })).toBe(403);
     expect(await statusOf({ "sec-fetch-site": "same-site" })).toBe(403);
     expect(await statusOf({ "sec-fetch-site": "same-origin" })).toBe(200);
-    expect(await statusOf({ "x-workspace-protocol": "2" })).toBe(426);
+    expect(await statusOf({ "x-workspace-protocol": "1" })).toBe(426);
     expect(await statusOf({ "x-workspace-device": "bukan-id" })).toBe(400);
   });
 
@@ -395,7 +395,7 @@ describe("lampiran", () => {
         path: `/api/attachments/${id}`,
         headers: {
           cookie: client.cookie,
-          "x-workspace-protocol": "1",
+          "x-workspace-protocol": String(SYNC_PROTOCOL),
           "x-workspace-device": client.device,
           "content-length": 1000,
         },

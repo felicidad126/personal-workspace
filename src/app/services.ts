@@ -6,7 +6,7 @@ import { AppServiceWorker } from "@/infrastructure/pwa/app-service-worker";
 import { WorkerSearchEngine } from "@/infrastructure/search/worker-search-engine";
 import { BrowserDeviceStorage } from "@/infrastructure/storage/browser-device-storage";
 import { BackupService } from "@/modules/backup";
-import { NoteSessions } from "@/modules/notes";
+import { NoteDirectory, NoteSessions } from "@/modules/notes";
 import { SearchService } from "@/modules/search";
 import { InstallService, StorageService, type AppInstaller } from "@/modules/settings";
 import { createDataServices, type DataOptions } from "./data-services";
@@ -39,6 +39,7 @@ export async function createServices(
     ...data,
     events,
     sessions,
+    directory: new NoteDirectory(data.notes, events, onError),
     backup: new BackupService({
       storage: new IdbBackupStorage(db),
       metadata: data.metadata,

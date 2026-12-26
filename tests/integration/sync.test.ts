@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
-import { NotFoundError, StaleWriteError } from "@/core/errors";
+import { InputError, NotFoundError, StaleWriteError } from "@/core/errors";
 import { IdbBackupStorage } from "@/infrastructure/backup/idb-backup-storage";
 import { SYNC_STORES } from "@/modules/sync/model/protocol";
+import { PageTree } from "@/modules/notes/model/page-tree";
 import { plainTextOf } from "@/modules/notes/model/rich-text";
 import { startServer } from "./server-support";
 import {
@@ -287,6 +288,61 @@ describe("perubahan di dua tempat", () => {
       expect(await projects.list()).toEqual([]);
       expect((await tasks.get(task.id))?.projectId).toBeUndefined();
       expect((await notes.get(note.id))?.projectId).toBeUndefined();
+    }
+  });
+
+  it("menggabungkan pemindahan halaman dengan tulisan di dalamnya", async () => {
+    const { a, b } = await twoDevices();
+    const house = await a.notes.create({ title: "Rumah" });
+    const kitchen = await a.notes.create({ title: "Dapur", content: paragraphs("Cat") });
+    await syncAll(a, b);
+    await a.notes.move(kitchen.id, { parentId: house.id });
+    await b.notes.save({
+      ...must(await b.notes.get(kitchen.id)),
+      content: paragraphs("Cat", "Keramik"),
+    });
+    await syncAll(b, a);
+    for (const { notes, copies } of [a, b]) {
+      const page = must(await notes.get(kitchen.id));
+      expect(page.parentId).toBe(house.id);
+      expect(plainTextOf(page.content)).toBe("Cat Keramik");
+      expect(copies).toEqual([]);
+    }
+  });
+
+  it("menampilkan halaman yang saling dimasukkan di susunan yang sama", async () => {
+    const { a, b } = await twoDevices();
+    const first = await a.notes.create({ title: "Satu" });
+    const second = await a.notes.create({ title: "Dua" });
+    await syncAll(a, b);
+    await a.notes.move(first.id, { parentId: second.id });
+    await b.notes.move(second.id, { parentId: first.id });
+    await syncAll(a, b);
+    const outlines = await Promise.all(
+      [a, b].map(async ({ notes }) => {
+        const tree = new PageTree(await notes.list());
+        return tree.roots.map(({ id }) => [
+          id,
+          ...tree.descendantsOf(id).map((p) => p.id),
+        ]);
+      }),
+    );
+    expect(outlines[0]).toEqual(outlines[1]);
+    expect(outlines[0]?.flat()).toHaveLength(2);
+  });
+
+  it("menyimpan halaman baru di dalam halaman yang dihapus di perangkat lain", async () => {
+    const { a, b } = await twoDevices();
+    const parent = await a.notes.create({ title: "Induk" });
+    const child = await a.notes.create({ title: "Lama", parentId: parent.id });
+    await syncAll(a, b);
+    await a.notes.delete(parent.id);
+    const added = await b.notes.create({ title: "Baru", parentId: parent.id });
+    await syncAll(b, a);
+    for (const device of [a, b]) {
+      expect(await titlesOf(device)).toEqual(["Baru"]);
+      expect((await device.notes.get(added.id))?.parentId).toBeUndefined();
+      expect(await device.notes.get(child.id)).toBeUndefined();
     }
   });
 
@@ -591,7 +647,12 @@ describe("acak", () => {
           await work;
           return true;
         } catch (error) {
-          if (error instanceof StaleWriteError || error instanceof NotFoundError) {
+          if (
+            error instanceof StaleWriteError ||
+            error instanceof NotFoundError ||
+            // Dipindahkan ke dalam halaman yang ada di dalamnya.
+            error instanceof InputError
+          ) {
             return false;
           }
           throw error;
@@ -612,7 +673,7 @@ describe("acak", () => {
         const { notes, tasks, network, sync } = device;
         const note = pick(await notes.list());
         const task = pick(await tasks.list());
-        const kind = next(16);
+        const kind = next(18);
         if (!note || kind === 0) {
           written.add(`n${step}.`);
           await notes.create({ title: `n${step}`, content: paragraphs(`n${step}.`) });
@@ -633,9 +694,11 @@ describe("acak", () => {
           await attempt(notes.update(note.id, { pinned: !note.pinned }));
         } else if (kind === 7) {
           await Promise.all(running);
-          const { content } = (await notes.get(note.id)) ?? note;
-          for (const text of plainTextOf(content).match(/[nt]\d+\./g) ?? []) {
-            deleted.add(text);
+          const tree = new PageTree(await notes.list());
+          for (const { content } of [note, ...tree.descendantsOf(note.id)]) {
+            for (const text of plainTextOf(content).match(/[nt]\d+\./g) ?? []) {
+              deleted.add(text);
+            }
           }
           await attempt(notes.delete(note.id));
         } else if (kind === 8) {
@@ -645,6 +708,9 @@ describe("acak", () => {
           await attempt(tasks.update(task.id, changes as Partial<typeof task>));
         } else if (kind === 11 && task) {
           await attempt(tasks.delete(task.id));
+        } else if (kind >= 16) {
+          const parentId = pick(await notes.list())?.id;
+          await attempt(notes.move(note.id, { parentId }));
         } else {
           network.isOnline = next(5) > 0;
           network.losesReplies = next(5) === 0;
@@ -670,7 +736,10 @@ describe("acak", () => {
       const links = (first.tasks as { pageId?: string }[]).flatMap(
         ({ pageId }) => pageId ?? [],
       );
-      expect(links.filter((id) => !pages.has(id))).toEqual([]);
+      const parents = (first.pages as { parentId?: string }[]).flatMap(
+        ({ parentId }) => parentId ?? [],
+      );
+      expect([...links, ...parents].filter((id) => !pages.has(id))).toEqual([]);
       for (const { errors } of devices) expect(errors).toEqual([]);
     },
   );

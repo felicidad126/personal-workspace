@@ -1,4 +1,5 @@
 import { createHash, randomUUID } from "node:crypto";
+import { existsSync, renameSync, rmSync } from "node:fs";
 import { DatabaseSync } from "node:sqlite";
 import type { ID } from "@/core/types";
 import { ROW_SCHEMAS } from "@/infrastructure/backup/backup-rows";
@@ -11,7 +12,11 @@ import type {
   SyncStore,
 } from "@/modules/sync/model/protocol";
 
-const SCHEMA_VERSION = 1;
+/**
+ * - 2: record dapat memuat halaman bertingkat dan blok baru. Susunan tabelnya tetap, tetapi
+ *   server versi lama harus menolaknya agar isinya tidak disunting aplikasi versi lama.
+ */
+const SCHEMA_VERSION = 2;
 
 const SCHEMA = `
   CREATE TABLE meta (key TEXT PRIMARY KEY, value TEXT NOT NULL) STRICT;
@@ -55,6 +60,7 @@ const hashOf = (token: string): string =>
 /** Semua data di server kecuali isi lampiran, dalam satu file SQLite. */
 export class SyncDatabase {
   readonly #db: DatabaseSync;
+  readonly #path: string;
   readonly #clock: () => number;
   readonly serverId: string;
   /** Mengisi `workspaceId`, karena setiap perangkat membuat ID-nya sendiri. */
@@ -62,6 +68,7 @@ export class SyncDatabase {
 
   constructor(path: string, clock: () => number = Date.now) {
     this.#clock = clock;
+    this.#path = path;
     this.#db = new DatabaseSync(path);
     this.#db.exec(`
       PRAGMA journal_mode = WAL;
@@ -233,10 +240,22 @@ export class SyncDatabase {
       );
     }
     if (version === SCHEMA_VERSION) return;
+    if (version > 0) this.#keepCopy(version);
     this.#transaction(() => {
-      this.#db.exec(SCHEMA);
+      if (version === 0) this.#db.exec(SCHEMA);
       this.#db.exec(`PRAGMA user_version = ${SCHEMA_VERSION}`);
     });
+  }
+
+  /** Salinan yang masih dapat dibuka program versi lama, misalnya `workspace.v1.sqlite`. */
+  #keepCopy(version: number): void {
+    const copy = this.#path.replace(/(\.[^./\\]+)?$/, `.v${version}$1`);
+    if (existsSync(copy)) return;
+    // Salinan yang terputus di tengah jalan tidak boleh dikira sudah lengkap.
+    const partial = `${copy}.tmp`;
+    rmSync(partial, { force: true });
+    this.#db.exec(`VACUUM INTO '${partial.replaceAll("'", "''")}'`);
+    renameSync(partial, copy);
   }
 
   #ensureMeta(key: string, create: () => string): string {

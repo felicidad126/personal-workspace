@@ -4,7 +4,8 @@ import { html, nothing, type TemplateResult } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
 import { toolbar } from "@/shared/components/toolbar";
 import { isSafeLink } from "../../model/link";
-import { inlineButtons, type EditorActions } from "./editor-toolbar";
+import type { EditorActions } from "./block-types";
+import { inlineButtons } from "./editor-toolbar";
 
 export interface BubbleActions extends Pick<EditorActions, "editLink"> {
   editAltText: () => void;

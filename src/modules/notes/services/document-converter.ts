@@ -1,10 +1,16 @@
 import { getSchema, Node } from "@tiptap/core";
 import { DOMParser as DocumentParser, DOMSerializer } from "@tiptap/pm/model";
-import MarkdownIt from "markdown-it";
 import type { ID } from "@/core/types";
 import type { RichTextNode } from "../model/rich-text";
-import { baseExtensions } from "./document-schema";
+import {
+  AttachmentFile,
+  AttachmentImage,
+  baseExtensions,
+  PageLink,
+} from "./document-schema";
 import { encodeLink, isSafeLink } from "../model/link";
+import { linkReferences, type ImportReferences } from "./import-references";
+import { renderMarkdown } from "./markdown-parser";
 import { markdownSerializer } from "./markdown-serializer";
 
 export interface ImportedDocument {
@@ -29,28 +35,36 @@ const ExportImage = Node.create({
 });
 
 const importSchema = getSchema(baseExtensions());
+/** Lampiran dan tautan halaman hanya dikenal bila tujuannya ikut diimpor. */
+const linkedSchema = getSchema([
+  ...baseExtensions(),
+  AttachmentImage,
+  AttachmentFile,
+  PageLink,
+]);
 const exportSchema = getSchema([...baseExtensions(), ExportImage]);
-// HTML di dalam Markdown diizinkan karena melewati skema yang sama dengan impor HTML.
-const markdown = new MarkdownIt({ html: true, linkify: true });
-// Hanya alamat dengan protokol yang menjadi tautan; "catatan.id" tetap teks.
-markdown.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
 
 /**
  * Mengubah HTML asing menjadi isi catatan. HTML hanya diparse di dokumen inert, sehingga
  * skrip tidak berjalan dan gambar tidak diunduh, lalu disaring oleh skema dokumen.
  */
-export function importHtml(html: string): ImportedDocument {
+export function importHtml(
+  html: string,
+  references?: ImportReferences,
+): ImportedDocument {
   const { body, title } = parseInert(html);
+  const schema = references ? linkedSchema : importSchema;
   body.querySelectorAll("svg, iframe, template").forEach((element) => {
     element.remove();
   });
-  body.querySelectorAll("img").forEach(replaceImage);
+  if (references) linkReferences(body, references);
+  body.querySelectorAll("img:not([data-attachment-image])").forEach(replaceImage);
   body.querySelectorAll("pre > code").forEach((code) => {
     code.textContent = code.textContent.replace(/\n$/, "");
   });
-  body.querySelectorAll<HTMLInputElement>("input[type=checkbox]").forEach((input) => {
-    input.replaceWith(input.checked ? "☑ " : "☐ ");
-  });
+  body.querySelectorAll<HTMLInputElement>("input[type=checkbox]").forEach(markTask);
+  body.querySelectorAll("ul, ol").forEach(separateTasks);
+  body.querySelectorAll("details").forEach(wrapDetails);
 
   const heading = body.firstElementChild;
   const hasTitleHeading = heading?.tagName === "H1";
@@ -58,12 +72,14 @@ export function importHtml(html: string): ImportedDocument {
 
   return {
     title: cleanTitle(hasTitleHeading ? heading.textContent : title),
-    content: DocumentParser.fromSchema(importSchema).parse(body).toJSON() as RichTextNode,
+    content: DocumentParser.fromSchema(schema).parse(body).toJSON() as RichTextNode,
   };
 }
 
-export const importMarkdown = (source: string): ImportedDocument =>
-  importHtml(markdown.render(source));
+export const importMarkdown = (
+  source: string,
+  references?: ImportReferences,
+): ImportedDocument => importHtml(renderMarkdown(source), references);
 
 export function exportMarkdown(
   title: string,
@@ -157,7 +173,8 @@ function toPortableMark(mark: Mark): Mark[] {
 }
 
 /** Gambar dari luar tidak dapat disimpan, jadi alamatnya dipertahankan sebagai tautan. */
-function replaceImage(image: HTMLImageElement): void {
+function replaceImage(element: Element): void {
+  const image = element as HTMLImageElement;
   const source = image.getAttribute("src") ?? "";
   if (!isSafeLink(source)) {
     image.replaceWith(image.alt);
@@ -167,6 +184,59 @@ function replaceImage(image: HTMLImageElement): void {
   link.href = source;
   link.textContent = image.alt || source;
   image.replaceWith(link);
+}
+
+/** Kotak centang di awal butir daftar menandai butir itu; yang lain menjadi teks. */
+function markTask(input: HTMLInputElement): void {
+  const item = input.closest("li");
+  const before = input.ownerDocument.createRange();
+  if (item) before.setStart(item, 0);
+  before.setEndBefore(input);
+  if (!item || before.toString().trim()) {
+    input.replaceWith(input.checked ? "☑ " : "☐ ");
+    return;
+  }
+  item.dataset.checked = String(input.checked);
+  input.remove();
+}
+
+/** Daftar yang hanya sebagian butirnya bercentang dibagi menjadi beberapa daftar. */
+function separateTasks(list: Element): void {
+  const items = [...list.children];
+  if (!items.some(isTask)) return;
+  let current: Element | undefined;
+  let wasTask: boolean | undefined;
+  for (const item of items) {
+    if (!current || isTask(item) !== wasTask) {
+      wasTask = isTask(item);
+      current = wasTask ? list.ownerDocument.createElement("ul") : cloneEmpty(list);
+      if (wasTask) current.setAttribute("data-type", "taskList");
+      list.before(current);
+    }
+    if (wasTask) {
+      item.setAttribute("data-type", "taskItem");
+      const content = list.ownerDocument.createElement("div");
+      content.append(...item.childNodes);
+      item.append(content);
+    }
+    current.append(item);
+  }
+  list.remove();
+}
+
+const isTask = (item: Element): boolean => item.hasAttribute("data-checked");
+const cloneEmpty = (element: Element) => element.cloneNode() as Element;
+
+/** Menyusun isi `<details>` seperti yang dikenal skema dokumen. */
+function wrapDetails(details: Element): void {
+  const summary =
+    details.querySelector(":scope > summary") ??
+    details.ownerDocument.createElement("summary");
+  summary.remove();
+  const content = details.ownerDocument.createElement("div");
+  content.setAttribute("data-type", "detailsContent");
+  content.append(...details.childNodes);
+  details.append(summary, content);
 }
 
 const parseInert = (html: string): Document =>

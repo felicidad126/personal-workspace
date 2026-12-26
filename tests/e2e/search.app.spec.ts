@@ -56,7 +56,7 @@ test("pencarian menemukan catatan, tugas, dan project, lalu membukanya", async (
   await page.getByRole("button", { name: "Catatan 1" }).click();
   await expect(resultsOf(page)).toHaveCount(1);
   await expect(page).toHaveURL(/type=note/);
-  await page.getByRole("link", { name: "Rapat dapur" }).click();
+  await resultsOf(page).getByRole("link", { name: "Rapat dapur" }).click();
   await expect(titleOf(page)).toHaveValue("Rapat dapur");
 
   await page.goBack();

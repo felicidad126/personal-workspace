@@ -3,6 +3,7 @@ import "./styles/global.css";
 import "./styles/components.css";
 import "./styles/shell.css";
 import "./styles/notes.css";
+import "./styles/pages.css";
 import "./styles/tasks.css";
 import "./styles/projects.css";
 import "./styles/databases.css";

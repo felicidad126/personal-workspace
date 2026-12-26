@@ -26,6 +26,18 @@ const item = (...content: RichTextNode[]): RichTextNode => ({
   type: "listItem",
   content,
 });
+const task = (checked: boolean, ...content: RichTextNode[]): RichTextNode => ({
+  type: "taskItem",
+  attrs: { checked },
+  content,
+});
+const details = (summary: string, ...content: RichTextNode[]): RichTextNode => ({
+  type: "details",
+  content: [
+    { type: "detailsSummary", content: [text(summary)] },
+    { type: "detailsContent", content },
+  ],
+});
 const cell = (type: string, ...content: RichTextNode[]): RichTextNode => ({
   type,
   attrs: { colspan: 1, rowspan: 1, colwidth: null, align: null },
@@ -77,6 +89,41 @@ describe("ekspor lalu impor Markdown", () => {
             item(p(text("dua"))),
           ],
         },
+      ],
+    ],
+    [
+      "checklist bertingkat",
+      [
+        {
+          type: "taskList",
+          content: [
+            task(true, p(text("beli "), text("cat", "bold")), {
+              type: "taskList",
+              content: [task(false, p(text("[x] putih"))), task(true, p(text("abu")))],
+            }),
+            task(false, p(text("pasang <b>")), {
+              type: "bulletList",
+              content: [item(p(text("[ ] butir biasa")))],
+            }),
+            task(false, { type: "paragraph" }),
+          ],
+        },
+      ],
+    ],
+    [
+      "blok lipat, juga di dalam blok lipat dan daftar",
+      [
+        details(
+          "Ukuran <2 m> & lainnya",
+          p(text("isi", "bold")),
+          { type: "bulletList", content: [item(p(text("satu")))] },
+          details("Lebih dalam", p(text("a")), p(text("b"))),
+        ),
+        {
+          type: "bulletList",
+          content: [item(p(text("butir")), details("Di daftar", p(text("c"))))],
+        },
+        p(text("penutup")),
       ],
     ],
     [
@@ -184,12 +231,66 @@ describe("impor", () => {
     ]);
   });
 
-  it("menandai kotak centang", () => {
+  it("mengubah kotak centang di awal butir menjadi checklist", () => {
     const { content } = importHtml(
-      "<ul><li><input type=checkbox checked> beres</li><li><input type=checkbox> belum</li></ul>",
+      `<ul><li><input type=checkbox checked> beres</li>
+      <li><label><input type=checkbox> <b>belum</b></label><div>catatan</div></li></ul>
+      <p><input type=checkbox checked>bukan daftar</p>`,
     );
 
-    expect(importedText(content)).toBe("☑ beres☐ belum");
+    expect(content).toEqual(
+      doc(
+        {
+          type: "taskList",
+          content: [
+            task(true, p(text("beres"))),
+            task(false, p(text("belum", "bold")), p(text("catatan"))),
+          ],
+        },
+        p(text("☑ bukan daftar")),
+      ),
+    );
+  });
+
+  it("membagi daftar yang sebagian butirnya bercentang", () => {
+    const { content } = importMarkdown("- biasa\n- [X] beres\n- [x](https://a.id)\n");
+
+    expect(content.content?.map(({ type }) => type)).toEqual([
+      "bulletList",
+      "taskList",
+      "bulletList",
+    ]);
+  });
+
+  it("menerima blok lipat tanpa judul atau tanpa isi", () => {
+    const { content } = importHtml(
+      "<details open>isi</details><details><summary>Judul</summary></details>",
+    );
+
+    expect(content).toEqual(
+      doc(
+        {
+          type: "details",
+          content: [
+            { type: "detailsSummary" },
+            { type: "detailsContent", content: [p(text("isi"))] },
+          ],
+        },
+        details("Judul", { type: "paragraph" }),
+      ),
+    );
+  });
+
+  it("membaca lagi checklist dan blok lipat dari ekspor HTML", () => {
+    const content = doc(
+      {
+        type: "taskList",
+        content: [task(true, p(text("a"))), task(false, p(text("b")))],
+      },
+      details("Judul", p(text("isi"))),
+    );
+
+    expect(importHtml(exportHtml("A", content, NOTHING)).content).toEqual(content);
   });
 
   it("mengambil judul dari heading pertama, lalu dari <title>", () => {

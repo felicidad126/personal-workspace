@@ -1,10 +1,10 @@
-import { pickNote, titleOf } from "@/modules/notes";
+import { pickPage, titleOf } from "@/modules/notes";
 import type { TaskUiDeps } from "@/modules/tasks";
 import type { Services } from "./services";
 
 /** Sambungan tugas ke project dan catatan, dipakai di semua tempat tugas ditampilkan. */
 export const createTaskUi = (
-  { tasks, projects, notes, events }: Services,
+  { tasks, projects, notes, directory, events }: Services,
   onError: (error: unknown) => void,
 ): TaskUiDeps => ({
   tasks,
@@ -16,6 +16,6 @@ export const createTaskUi = (
       const page = await notes.get(id);
       return page && titleOf(page);
     },
-    pickNote: () => pickNote(notes, events, onError),
+    pickNote: () => pickPage(directory),
   },
 });

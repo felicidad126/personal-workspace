@@ -7,6 +7,27 @@ Ada dua cara memakainya, dengan aplikasi yang sama:
 - **Tanpa server.** File statis di hosting mana pun, tanpa akun. Data hanya ada di browser yang dipakai.
 - **Dengan server sendiri.** Satu program kecil di komputer Anda menyimpan semuanya, dan semua perangkat Anda menampilkan isi yang sama. Lihat [Menyimpan di server sendiri](#menyimpan-di-server-sendiri).
 
+## Menulis catatan
+
+- **Halaman di dalam halaman.** Setiap catatan dapat memuat catatan lain, sedalam apa pun. Susunannya ada di sidebar, dan tombol “+” di sebelah halaman membuat halaman di dalamnya. “Pindahkan ke…” di menu halaman mengganti tempatnya.
+- **Menu `/`.** Ketik `/` di baris kosong atau setelah spasi untuk memilih bentuk blok: judul, daftar, checklist, blok lipat, tabel, gambar, dan lainnya. Lanjutkan mengetik untuk menyaringnya.
+- **Memindahkan blok.** Arahkan penunjuk ke sebuah blok, lalu seret pegangan di sebelah kirinya. Di ponsel, pakai menu “Blok” di atas tulisan; dengan papan ketik, `Alt+Shift+↑` dan `Alt+Shift+↓`.
+
+### Pindah dari Docmost
+
+1. Di Docmost, ekspor space atau halamannya sebagai **Markdown**, dengan **Include attachments** menyala. Untuk satu halaman, nyalakan juga **Include subpages**.
+2. Di sini, buka Catatan → menu “⋮” → **Impor Markdown, HTML, atau ZIP…**, lalu pilih ZIP itu tanpa membongkarnya.
+
+Susunan halaman, tanggal, gambar, lampiran, checklist, blok lipat, dan tautan antar halaman ikut terbawa. Semuanya masuk ke satu halaman baru, jadi catatan yang sudah ada tidak berubah.
+
+Yang tidak ikut:
+
+- Diagram Draw.io dan Excalidraw, karena berupa SVG yang dapat membawa skrip. Yang terlewat disebutkan setelah impor selesai.
+- Ikon halaman, komentar, dan riwayat.
+- Warna kotak info; isinya menjadi kutipan. Rumus dan catatan kaki tetap berupa teks.
+
+ZIP berisi Markdown atau HTML dari aplikasi lain juga dapat diimpor, dengan susunan folder sebagai susunan halamannya.
+
 ## Menjalankan
 
 Membutuhkan Node.js 22.13 atau lebih baru.
@@ -129,8 +150,13 @@ Semuanya berada di disk yang sama dengan datanya, jadi salin folder itu ke tempa
 git pull
 npm ci
 npm run build:server
+npm run build:cli    # bila CLI-nya dipakai
 systemctl --user restart personal-workspace
 ```
+
+Perangkat yang sedang membuka aplikasinya diminta memuat ulang. Tulisan yang belum terkirim tetap ada dan dikirim setelahnya.
+
+Bila bentuk datanya berubah, server menyimpan salinan sebelum memperbaruinya, misalnya `workspace.v1.sqlite`. Untuk kembali ke versi lama: hentikan server, pindahkan `workspace.sqlite` beserta `workspace.sqlite-wal` dan `-shm` bila ada, ganti dengan salinan itu, jalankan program yang lama, lalu hapus data situs di setiap perangkat karena aplikasi lama tidak dapat membukanya. Yang ditulis setelah pembaruan tidak ada di salinan itu.
 
 ### Mengganti kata sandi
 

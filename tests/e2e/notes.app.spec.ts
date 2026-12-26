@@ -6,6 +6,7 @@ import {
   editorOf,
   expectEditorFocused,
   expectSaved,
+  mainOf,
   overflowOf,
   PNG,
   readStore,
@@ -19,7 +20,7 @@ const status = (page: Page) => page.locator(".save-status");
 const backToList = (page: Page) =>
   page.getByRole("link", { name: "Semua catatan" }).click();
 const openNote = (page: Page, title: string) =>
-  page.getByRole("main").getByRole("link", { name: title, exact: true }).click();
+  mainOf(page).getByRole("link", { name: title, exact: true }).click();
 const attach = (
   page: Page,
   files: Parameters<ReturnType<Page["locator"]>["setInputFiles"]>[0],
@@ -227,7 +228,7 @@ test("catatan yang dihapus di tab lain masih dapat diselamatkan", async ({
   await expectSaved(page);
   const other = await context.newPage();
   await other.goto("/#/notes");
-  await chooseFromMenu(other, "Tindakan untuk Diperebutkan", "Hapus…");
+  await chooseFromMenu(mainOf(other), "Tindakan untuk Diperebutkan", "Hapus…");
   await other.getByRole("button", { name: "Hapus catatan" }).click();
   await expect(other.getByText("Belum ada catatan")).toBeVisible();
 
@@ -235,7 +236,7 @@ test("catatan yang dihapus di tab lain masih dapat diselamatkan", async ({
   await page
     .getByRole("button", { name: "Simpan versi ini sebagai catatan baru" })
     .click();
-  await expect(other.getByRole("link", { name: "Diperebutkan" })).toBeVisible();
+  await expect(mainOf(other).getByRole("link", { name: "Diperebutkan" })).toBeVisible();
   await expect(editorOf(page)).toHaveText("penting");
 });
 
@@ -504,7 +505,9 @@ test("toolbar, menu, dan dialog dapat dipakai dengan keyboard", async ({ page })
   const more = page.getByRole("button", { name: "Tindakan untuk catatan ini" });
   await more.focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("menuitem", { name: "Sematkan" })).toBeFocused();
+  await expect(
+    page.getByRole("menuitem", { name: "Tambah halaman di dalam" }),
+  ).toBeFocused();
   await page.keyboard.press("End");
   await page.keyboard.press("Enter");
   await expect(page.getByRole("button", { name: "Batal" })).toBeFocused();
@@ -529,7 +532,7 @@ test("daftar dapat disaring, disematkan, diarsipkan, dan mengingat pilihannya", 
   const links = page.locator(".note-item a");
   await expect(links).toHaveText(["Baru", "Lama"]);
 
-  await chooseFromMenu(page, "Tindakan untuk Lama", "Sematkan");
+  await chooseFromMenu(mainOf(page), "Tindakan untuk Lama", "Sematkan");
   await expect(links).toHaveText(["Lama", "Baru"]);
 
   await page.getByRole("combobox", { name: "Tag" }).selectOption({ label: "#rumah" });
@@ -541,7 +544,7 @@ test("daftar dapat disaring, disematkan, diarsipkan, dan mengingat pilihannya", 
   await expect(page.getByText("Tidak ada catatan dengan tag #rumah")).toBeVisible();
   await page.getByRole("button", { name: "Arsip", exact: true }).click();
   await expect(links).toHaveText(["Baru"]);
-  await chooseFromMenu(page, "Tindakan untuk Baru", "Pulihkan dari arsip");
+  await chooseFromMenu(mainOf(page), "Tindakan untuk Baru", "Pulihkan dari arsip");
   await page.getByRole("button", { name: "Aktif" }).click();
   await expect(links).toHaveText(["Baru"]);
 });

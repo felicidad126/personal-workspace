@@ -42,7 +42,7 @@ export const hasSameContent = (a: Row, b: Row): boolean =>
 const timeOf = ({ updatedAt = 0 }: Row): number => Number(updatedAt);
 
 /** Rujukan yang ikut dilepas saat tujuannya dihapus. Itu bukan suntingan pengguna. */
-const REFERENCES = ["projectId", "pageId", "parentTaskId"] as const;
+const REFERENCES = ["projectId", "pageId", "parentId", "parentTaskId"] as const;
 
 /**
  * Isinya yang dibandingkan, bukan waktunya: hasil penggabungan memakai waktu terbaru dari

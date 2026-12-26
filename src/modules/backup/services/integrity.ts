@@ -52,6 +52,7 @@ export interface IntegrityReport {
 /** Link yang boleh kosong, sehingga dapat dilepas. */
 const OPTIONAL_LINKS = [
   ["pages", "projectId", "projects"],
+  ["pages", "parentId", "pages"],
   ["tasks", "projectId", "projects"],
   ["tasks", "pageId", "pages"],
   ["tasks", "parentTaskId", "tasks"],

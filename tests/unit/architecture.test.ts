@@ -29,6 +29,8 @@ async function boundaryViolations(filePath: string, source: string): Promise<num
 // Pemuatan pertama ESLint beserta informasi tipenya jauh lebih lama daripada setiap test.
 beforeAll(async () => {
   await boundaryViolations(COMPONENT, "@/shared/view");
+  // CLI memakai tsconfig sendiri, yang juga baru dibaca saat pertama dipakai.
+  await boundaryViolations(CLI, "@/core/errors");
 }, 30_000);
 
 describe("batas antar-layer", () => {

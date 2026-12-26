@@ -1,32 +1,78 @@
-import { html } from "lit-html";
+import { html, nothing, type TemplateResult } from "lit-html";
 import type { ID } from "@/core/types";
-import type { DomainEvent, EventBus } from "@/core/events";
 import { createStore } from "@/core/utilities";
 import { openDialog } from "@/shared/components/dialog";
 import { mountView } from "@/shared/view";
-import { NoteDirectory } from "../services/note-directory";
-import type { NoteService } from "../services/note-service";
+import type { NoteDirectory } from "../services/note-directory";
 
 const MAX_RESULTS = 20;
 
+/** Pilihan selain sebuah catatan saat menentukan letak halaman. */
+export const TOP_LEVEL = "top-level";
+
+interface PickOptions {
+  title: string;
+  excluded: ReadonlySet<ID>;
+  /** Menawarkan juga tingkat teratas. */
+  hasTopLevel?: boolean;
+}
+
 /** Meminta pengguna memilih catatan yang akan ditautkan. */
-export function pickPage(
+export const pickPage = (
   directory: NoteDirectory,
   excludedId?: ID,
+): Promise<ID | undefined> =>
+  pick(directory, {
+    title: "Tautkan catatan",
+    excluded: new Set(excludedId === undefined ? [] : [excludedId]),
+  });
+
+/** Meminta letak baru untuk halaman `id`: ID halaman lain atau `TOP_LEVEL`. */
+export async function pickParent(
+  directory: NoteDirectory,
+  id: ID,
 ): Promise<ID | undefined> {
+  await directory.load();
+  const within = directory.tree().descendantsOf(id);
+  return pick(directory, {
+    title: `Pindahkan “${directory.title(id) ?? ""}”`,
+    excluded: new Set([id, ...within.map((page) => page.id)]),
+    hasTopLevel: directory.tree().parentOf(id) !== undefined,
+  });
+}
+
+async function pick(
+  directory: NoteDirectory,
+  { title: heading, excluded, hasTopLevel = false }: PickOptions,
+): Promise<ID | undefined> {
+  await directory.load();
   return openDialog<ID>((dialog, close) => {
     const store = createStore({ query: "" });
     const results = () =>
       directory
         .search(store.get().query)
-        .filter(({ id }) => id !== excludedId)
+        .filter(({ id }) => !excluded.has(id))
         .slice(0, MAX_RESULTS);
+
+    const choice = (id: ID, title: string, path: string): TemplateResult => html`
+      <li>
+        <button
+          class="menu-item"
+          type="button"
+          @click=${() => {
+            close(id);
+          }}
+        >
+          ${title}${path ? html` <span class="picker-path">di ${path}</span>` : nothing}
+        </button>
+      </li>
+    `;
 
     const unmount = mountView(
       dialog,
       store,
-      () => html`
-        <h1>Tautkan catatan</h1>
+      ({ query }) => html`
+        <h1>${heading}</h1>
         <form
           @submit=${(event: Event) => {
             event.preventDefault();
@@ -48,21 +94,8 @@ export function pickPage(
           </label>
         </form>
         <ul class="picker-list" aria-label="Hasil">
-          ${results().map(
-            ({ id, title }) => html`
-              <li>
-                <button
-                  class="menu-item"
-                  type="button"
-                  @click=${() => {
-                    close(id);
-                  }}
-                >
-                  ${title}
-                </button>
-              </li>
-            `,
-          )}
+          ${hasTopLevel && !query.trim() ? choice(TOP_LEVEL, "Tingkat teratas", "") : nothing}
+          ${results().map(({ id, title }) => choice(id, title, directory.pathOf(id)))}
         </ul>
         <p role="status" class="field-hint">
           ${results().length === 0 ? "Tidak ada catatan yang cocok." : ""}
@@ -82,19 +115,4 @@ export function pickPage(
     );
     dialog.addEventListener("close", unmount);
   });
-}
-
-/** Untuk halaman yang tidak memegang `NoteDirectory` sendiri. */
-export async function pickNote(
-  notes: NoteService,
-  events: EventBus<DomainEvent>,
-  onError: (error: unknown) => void,
-): Promise<ID | undefined> {
-  const directory = new NoteDirectory(notes, events, onError);
-  try {
-    await directory.load();
-    return await pickPage(directory);
-  } finally {
-    directory.dispose();
-  }
 }

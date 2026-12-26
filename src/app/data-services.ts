@@ -66,7 +66,7 @@ export async function createDataServices(
   const notes = new NoteService({
     ...shared,
     pages: pageRecords,
-    relations: new IdbPageRelations(db, taskRecords, attachmentRecords),
+    relations: new IdbPageRelations(db, pageRecords, taskRecords, attachmentRecords),
   });
 
   return {

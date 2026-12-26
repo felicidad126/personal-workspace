@@ -1,3 +1,4 @@
+import type { Editor } from "@tiptap/core";
 import { html, nothing, type TemplateResult } from "lit-html";
 import type { DomainEvent, EventBus } from "@/core/events";
 import { ValidationError } from "@/core/errors";
@@ -5,21 +6,22 @@ import type { ID } from "@/core/types";
 import { createStore, toSingleLine } from "@/core/utilities";
 import { ACCEPTED_FILES, type AttachmentService } from "@/modules/attachments";
 import { mountTaskList, type ProjectOption, type TaskUiDeps } from "@/modules/tasks";
-import { backIcon, moreIcon } from "@/shared/components/icons";
+import { moreIcon } from "@/shared/components/icons";
 import { menuButton } from "@/shared/components/menu";
 import { focusToolbar } from "@/shared/components/toolbar";
 import { keepLoaded } from "@/shared/live-data";
 import { mountView, type Unmount } from "@/shared/view";
 import { titleOf } from "../model/page";
 import type { SaveStatus } from "../services/autosave-queue";
-import type { NoteProperties, NoteService } from "../services/note-service";
+import type { NoteService } from "../services/note-service";
 import type { NoteSession, NoteSessions } from "../services/note-session";
-import { NoteDirectory } from "../services/note-directory";
-import type { NoteEditor } from "./editor";
+import type { NoteDirectory } from "../services/note-directory";
+import type { BlockHandle, EditorActions, NoteEditor } from "./editor";
 import type * as editorModuleType from "./editor";
-import { deleteItem, noteFlagItems } from "./note-actions";
+import type { NoteActions } from "./note-actions";
 import { exportNote, type ExportFormat } from "./note-files";
 import { noteNotice } from "./note-notice";
+import { breadcrumbs, subpages } from "./page-place";
 import { projectSelect } from "./project-select";
 import { tagInput } from "./tag-input";
 
@@ -27,6 +29,8 @@ export interface NotePageDeps {
   notes: NoteService;
   sessions: NoteSessions;
   attachments: AttachmentService;
+  directory: NoteDirectory;
+  actions: NoteActions;
   taskUi: TaskUiDeps;
   events: EventBus<DomainEvent>;
   openNote: (id: ID) => void;
@@ -68,9 +72,9 @@ type EditorModule = typeof editorModuleType;
 const loadEditorModule = (): Promise<EditorModule> => import("./editor");
 
 export function mountNotePage(root: HTMLElement, id: ID, deps: NotePageDeps): Unmount {
-  const { notes, sessions, attachments, taskUi, events, onError } = deps;
+  const { notes, sessions, attachments, directory, actions } = deps;
+  const { taskUi, events, onError } = deps;
   const store = createStore<NotePageState>({ phase: "loading", projects: [] });
-  const directory = new NoteDirectory(notes, events, onError);
   // Dibuat di luar template supaya lit-html tidak pernah menyentuh isi editor.
   const host = document.createElement("div");
   host.className = "editor-host";
@@ -82,6 +86,7 @@ export function mountNotePage(root: HTMLElement, id: ID, deps: NotePageDeps): Un
   let unsubscribeSession: (() => void) | undefined;
   let editor: NoteEditor | undefined;
   let editorModule: EditorModule | undefined;
+  let blockHandle: BlockHandle | undefined;
   let editorVersion = -1;
   let unmountTasks: Unmount | undefined;
   let stopWaiting: (() => void) | undefined;
@@ -90,12 +95,36 @@ export function mountNotePage(root: HTMLElement, id: ID, deps: NotePageDeps): Un
     store.set({});
   };
 
+  /** Menjalankan `action` pada editor yang sedang terpasang. */
+  const onEditor =
+    (action: (module: EditorModule, tiptap: Editor) => Promise<unknown>) => () => {
+      if (editorModule && editor) action(editorModule, editor.tiptap).catch(onError);
+    };
+  const editorActions: EditorActions = {
+    editLink: onEditor(({ editLink }, tiptap) => editLink(tiptap)),
+    pickFiles: () => {
+      root.querySelector<HTMLInputElement>("input[type=file]")?.click();
+    },
+    pickPage: onEditor(({ linkPage }, tiptap) => linkPage(tiptap, directory, id)),
+    addPage: onEditor(async ({ insertPageLink }, tiptap) => {
+      const projectId = session?.state.page.projectId;
+      const created = await notes.create({
+        parentId: id,
+        ...(projectId && { projectId }),
+      });
+      insertPageLink(tiptap, created.id);
+      deps.openNote(created.id);
+    }),
+  };
+
   /** Membuat editor untuk isi sesi saat ini, menggantikan yang lama bila ada. */
   const createEditor = (current: NoteSession) => {
     if (!editorModule) return;
     // Dilepas lebih dulu: penghancurannya bisa memicu penggambaran ulang.
     const previous = editor;
     editor = undefined;
+    blockHandle?.destroy();
+    blockHandle = undefined;
     previous?.destroy();
     editorVersion = current.state.loadedVersion;
     try {
@@ -105,6 +134,7 @@ export function mountNotePage(root: HTMLElement, id: ID, deps: NotePageDeps): Un
         content: current.state.page.content,
         attachments,
         directory,
+        actions: editorActions,
         onChange: (content) => {
           current.edit({ content });
         },
@@ -115,6 +145,7 @@ export function mountNotePage(root: HTMLElement, id: ID, deps: NotePageDeps): Un
         },
         onError,
       });
+      blockHandle = new editorModule.BlockHandle(editor.tiptap, host, redraw);
       store.set({ phase: "ready" });
     } catch (error) {
       showUnreadable(error);
@@ -148,10 +179,10 @@ export function mountNotePage(root: HTMLElement, id: ID, deps: NotePageDeps): Un
   };
 
   const load = async () => {
-    const others = Promise.all([loadEditorModule(), directory.load()]);
+    const loadingModule = loadEditorModule();
     const opened = await sessions.open(id);
     if (!opened) {
-      others.catch(onError);
+      loadingModule.catch(onError);
       if (isUnmounted) return;
       // Segera, sebelum menunggu yang lain, agar kabar kedatangannya tidak terlewat.
       waitForNote();
@@ -159,7 +190,7 @@ export function mountNotePage(root: HTMLElement, id: ID, deps: NotePageDeps): Un
       deps.onTitleChange("Catatan tidak ditemukan");
       return;
     }
-    const [loadedModule] = await others;
+    const loadedModule = await loadingModule;
     if (isUnmounted) {
       sessions.close(opened);
       return;
@@ -220,32 +251,26 @@ export function mountNotePage(root: HTMLElement, id: ID, deps: NotePageDeps): Un
   const readyTemplate = (
     current: NoteSession,
     view: NoteEditor,
-    { editorToolbar, bubbleMenu, editLink, editAltText, linkPage }: EditorModule,
+    { editorToolbar, bubbleMenu, slashMenu, editAltText }: EditorModule,
   ): TemplateResult => {
     const { page, status } = current.state;
     const { tiptap } = view;
     const isActive =
       tiptap.isFocused || host.nextElementSibling?.contains(document.activeElement);
-    const actions = {
-      update: (_: ID, properties: NoteProperties) => {
-        current.edit(properties);
-      },
-      remove: run(async () => {
-        await sessions.delete(id);
-        deps.openList();
-      }),
-    };
     const notice = noteNotice(current, {
       reload: run(() => current.reload()),
       saveAsCopy: run(async () => {
         deps.openNote((await sessions.saveAsCopy(current)).id);
       }),
+      restore: () => {
+        actions.update(id, { archived: false });
+      },
     });
 
     return html`
       <div>
         <div class="note-bar">
-          <a class="back-link" href="#/notes">${backIcon} Semua catatan</a>
+          ${breadcrumbs(directory, id)}
           <span class="save-status" data-status=${status}>${STATUS_LABELS[status]}</span>
           ${menuButton({
             id: "note-menu",
@@ -253,14 +278,15 @@ export function mountNotePage(root: HTMLElement, id: ID, deps: NotePageDeps): Un
             content: html`
               ${moreIcon}<span class="visually-hidden">Tindakan untuk catatan ini</span>
             `,
-            items: [
-              ...noteFlagItems(page, actions),
+            items: () => [
+              ...actions.placeItems(page),
+              ...actions.flagItems(page),
               {
                 label: "Ekspor Markdown",
                 onSelect: run(() => download(current, "markdown")),
               },
               { label: "Ekspor HTML", onSelect: run(() => download(current, "html")) },
-              deleteItem(page, actions),
+              actions.deleteItem(page, deps.openList),
             ],
           })}
         </div>
@@ -292,24 +318,24 @@ export function mountNotePage(root: HTMLElement, id: ID, deps: NotePageDeps): Un
       ${projectSelect(page.projectId, store.get().projects, (projectId) => {
         current.edit({ projectId });
       })}
-      ${editorToolbar(tiptap, {
-        editLink: run(() => editLink(tiptap)),
-        pickFiles: () => {
-          root.querySelector<HTMLInputElement>("input[type=file]")?.click();
-        },
-        pickPage: run(() => linkPage(tiptap, directory, id)),
-      })}
-      <div class="editor-area">
-        ${host}
+      ${editorToolbar(tiptap, editorActions)}
+      <div
+        class="editor-area"
+        @pointermove=${blockHandle?.onPointerMove}
+        @pointerleave=${blockHandle?.onPointerLeave}
+      >
+        ${host} ${blockHandle?.template() ?? nothing}
+        ${tiptap.isFocused ? slashMenu(tiptap, host, editorActions) : nothing}
         ${
           isActive
             ? bubbleMenu(tiptap, host, {
-                editLink: run(() => editLink(tiptap)),
+                editLink: editorActions.editLink,
                 editAltText: run(() => editAltText(tiptap)),
               })
             : nothing
         }
       </div>
+      <p role="status" class="visually-hidden">${view.announcement}</p>
       <input
         type="file"
         multiple
@@ -322,6 +348,15 @@ export function mountNotePage(root: HTMLElement, id: ID, deps: NotePageDeps): Un
           input.value = "";
         }}
       />
+      ${subpages(
+        directory,
+        id,
+        page.archived
+          ? undefined
+          : () => {
+              actions.createWithin(id);
+            },
+      )}
       <section class="section" aria-labelledby="note-tasks">
         <h2 id="note-tasks">Tugas terkait</h2>
         ${tasksHost}
@@ -365,6 +400,8 @@ export function mountNotePage(root: HTMLElement, id: ID, deps: NotePageDeps): Un
     },
     onError,
   );
+  const stopFollowing = directory.subscribe(redraw);
+  directory.load().catch(onError);
   startLoading();
 
   return () => {
@@ -373,7 +410,8 @@ export function mountNotePage(root: HTMLElement, id: ID, deps: NotePageDeps): Un
     unsubscribeSession?.();
     stopLoadingProjects();
     unmountTasks?.();
-    directory.dispose();
+    stopFollowing();
+    blockHandle?.destroy();
     editor?.destroy();
     if (session) sessions.close(session);
     unmount();

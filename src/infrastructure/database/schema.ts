@@ -35,7 +35,13 @@ export interface WorkspaceDB extends DBSchema {
   pages: {
     key: ID;
     value: Page;
-    indexes: { byWorkspace: ID; byProject: ID; byUpdatedAt: Timestamp; byTag: string };
+    indexes: {
+      byWorkspace: ID;
+      byProject: ID;
+      byParent: ID;
+      byUpdatedAt: Timestamp;
+      byTag: string;
+    };
   };
   tasks: {
     key: ID;

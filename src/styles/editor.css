@@ -1,6 +1,8 @@
 /* Isi editor. Aturan dasar `.ProseMirror` menggantikan CSS yang disuntikkan Tiptap. */
 @layer components {
   .editor-host {
+    /* Margin blok pertama tetap di dalam, karena letak menu dihitung dari tepi elemen ini. */
+    display: flow-root;
     min-inline-size: 0;
   }
 
@@ -33,6 +35,10 @@
       line-height: 1.35;
     }
 
+    > :first-child {
+      margin-block-start: 0;
+    }
+
     :is(ul, ol) {
       margin-block-end: 0;
       padding-inline-start: var(--space-6);
@@ -41,6 +47,133 @@
     li + li,
     li > * + * {
       margin-block-start: var(--space-1);
+    }
+
+    [data-type="taskList"] {
+      padding-inline-start: 0;
+      list-style: none;
+
+      > li {
+        display: flex;
+        gap: var(--space-2);
+
+        > label {
+          flex: none;
+          /* Kotaknya sejajar dengan baris pertama, dan daerah kliknya lebih besar darinya. */
+          display: grid;
+          place-items: center;
+          inline-size: 1.5rem;
+          block-size: 1lh;
+          cursor: pointer;
+        }
+
+        > div {
+          flex: 1;
+          min-inline-size: 0;
+          margin: 0;
+
+          > * + * {
+            margin-block-start: var(--space-1);
+          }
+        }
+
+        &[data-checked="true"] > div > p:first-child {
+          color: var(--color-text-muted);
+          text-decoration: line-through;
+        }
+      }
+
+      /* Daerah kliknya 24 px, tetapi kotak yang tergambar sebesar hurufnya. */
+      input {
+        display: grid;
+        place-items: center;
+        inline-size: 1.5rem;
+        block-size: 1.5rem;
+        margin: 0;
+        border-radius: var(--radius-sm);
+        appearance: none;
+        cursor: pointer;
+
+        &::before {
+          box-sizing: border-box;
+          grid-area: 1 / 1;
+          inline-size: 1.125rem;
+          block-size: 1.125rem;
+          border: 1px solid var(--color-border-strong);
+          border-radius: 0.1875rem;
+          background: var(--color-surface);
+          content: "";
+        }
+
+        &:checked::before {
+          border-color: var(--color-accent);
+          background: var(--color-accent);
+        }
+
+        &:checked::after {
+          grid-area: 1 / 1;
+          inline-size: 0.25rem;
+          block-size: 0.5rem;
+          border: solid var(--color-on-accent);
+          border-width: 0 2px 2px 0;
+          translate: 0 -1px;
+          rotate: 45deg;
+          content: "";
+        }
+      }
+    }
+
+    [data-type="details"] {
+      display: flex;
+      gap: var(--space-1);
+
+      > button {
+        display: grid;
+        flex: none;
+        place-items: center;
+        inline-size: 1.5rem;
+        block-size: 1lh;
+        padding: 0;
+        border: 0;
+        border-radius: var(--radius-sm);
+        background: none;
+        color: var(--color-text-muted);
+        font: inherit;
+        cursor: pointer;
+
+        &::before {
+          border-block: 0.3em solid transparent;
+          border-inline-start: 0.45em solid currentColor;
+          content: "";
+        }
+
+        &:hover {
+          background: var(--color-accent-soft);
+          color: var(--color-text);
+        }
+      }
+
+      &.is-open > button::before {
+        rotate: 90deg;
+      }
+
+      > div {
+        flex: 1;
+        min-inline-size: 0;
+      }
+
+      summary {
+        display: block;
+        font-weight: 600;
+      }
+    }
+
+    [data-type="detailsContent"] {
+      margin-block-start: var(--space-2);
+
+      > * + * {
+        margin-block-start: var(--space-2);
+      }
     }
 
     blockquote {
@@ -110,7 +243,8 @@
     }
 
     /* Placeholder */
-    p.is-editor-empty:first-child::before {
+    > p.is-empty::before,
+    summary.is-empty::before {
       float: inline-start;
       block-size: 0;
       color: var(--color-text-muted);
@@ -205,7 +339,7 @@
     inset-block-start: var(--sticky-top, 0);
     z-index: 1;
     display: flex;
-    gap: var(--space-1);
+    gap: 2px;
     margin-inline: calc(var(--space-4) * -1);
     padding: var(--space-1) var(--space-4);
     border-block: 1px solid var(--color-border);
@@ -233,7 +367,7 @@
     flex: none;
     align-items: center;
     justify-content: center;
-    min-inline-size: 2.25rem;
+    min-inline-size: 2.125rem;
     min-block-size: 2.25rem;
     padding: 0;
     border: 1px solid transparent;
@@ -289,6 +423,100 @@
 
   .editor-area {
     position: relative;
+  }
+
+  /* Menu yang muncul setelah mengetik garis miring. Letaknya dihitung di slash-menu.ts. */
+  .slash-menu {
+    position: absolute;
+    inset-inline-start: clamp(0px, var(--slash-left), 100% - 16rem);
+    z-index: 3;
+    inline-size: 16rem;
+    padding: var(--space-1);
+    border: 1px solid var(--color-border-strong);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .slash-item {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 2.5rem;
+    padding-inline: var(--space-2);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+
+    &:is(:hover, [aria-selected="true"]) {
+      background: var(--color-accent-soft);
+    }
+
+    &[aria-selected="true"] {
+      outline: 1px solid var(--color-accent);
+      outline-offset: -1px;
+    }
+
+    .icon {
+      color: var(--color-text-muted);
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
+  }
+
+  /* Pegangan blok, di sebelah kiri baris pertamanya. Lihat block-handle.ts. */
+  .block-handle {
+    position: absolute;
+    inset-block-start: calc(var(--handle-top) - 0.875rem);
+    inset-inline-start: calc(var(--handle-left) - var(--marker-space) - 1.5rem);
+    z-index: 1;
+    touch-action: none;
+  }
+
+  .block-grip {
+    display: grid;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.75rem;
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-sm);
+    background: none;
+    color: var(--color-text-muted);
+    cursor: grab;
+
+    &:hover {
+      background: var(--color-accent-soft);
+      color: var(--color-text);
+    }
+
+    .block-handle[data-dragging] & {
+      cursor: grabbing;
+    }
+
+    .icon {
+      inline-size: 1rem;
+      block-size: 1rem;
+    }
+  }
+
+  .drop-marker {
+    position: absolute;
+    z-index: 2;
+    block-size: 3px;
+    margin-block-start: -2px;
+    border-radius: 2px;
+    background: var(--color-accent);
+    pointer-events: none;
+  }
+
+  /* Tempat untuk pegangan blok di layar yang tidak menyisakan tepi. */
+  @media (hover: hover) and (width < 60rem) {
+    .note-page {
+      padding-inline: 2rem;
+    }
   }
 
   /* Tindakan di dekat pilihan. Letak pilihannya dihitung di bubble-menu.ts. */

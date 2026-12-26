@@ -127,7 +127,7 @@ class ApplySession {
     const attachments = new IdbEntityRepository(db, "attachments", options);
     const pages = new IdbEntityRepository(db, "pages", options);
     this.#tasks = new IdbEntityRepository(db, "tasks", options);
-    this.#pageRelations = new IdbPageRelations(db, this.#tasks, attachments);
+    this.#pageRelations = new IdbPageRelations(db, pages, this.#tasks, attachments);
     this.#projectRelations = new IdbProjectRelations({
       tasks: this.#tasks,
       pages,
@@ -228,6 +228,7 @@ class ApplySession {
         note("tasks", await this.#pageRelations.detachTasks(key, active));
         note("attachments", await this.#pageRelations.detachAttachments(key, active));
         await this.#pageRelations.deleteRevisions(key, active);
+        note("pages", await this.#pageRelations.detachPages(key, active));
         return;
       case "projects":
         note("tasks", await this.#projectRelations.detachTasks(key, active));

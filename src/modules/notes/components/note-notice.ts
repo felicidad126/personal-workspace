@@ -6,12 +6,13 @@ import type { NoteSession } from "../services/note-session";
 interface NoticeActions {
   reload: () => void;
   saveAsCopy: () => void;
+  restore: () => void;
 }
 
 /** Keadaan catatan yang membutuhkan keputusan pengguna. */
 export function noteNotice(
   session: NoteSession,
-  { reload, saveAsCopy }: NoticeActions,
+  { reload, saveAsCopy, restore }: NoticeActions,
 ): TemplateResult | typeof nothing {
   const { error } = session;
   const { status, page } = session.state;
@@ -44,9 +45,6 @@ export function noteNotice(
   }
 
   if (page.archived) {
-    const restore = () => {
-      session.edit({ archived: false });
-    };
     return notice("Catatan ini ada di arsip.", button("Pulihkan", restore));
   }
   return nothing;

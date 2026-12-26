@@ -1,6 +1,9 @@
 export { mountNotePage } from "./components/note-page";
 export { createNotesFilter, mountNotesPage } from "./components/notes-page";
-export { pickNote } from "./components/page-picker";
+export { NoteActions } from "./components/note-actions";
+export { pickPage } from "./components/page-picker";
+export { createPageTree } from "./components/page-tree";
+export { NoteDirectory } from "./services/note-directory";
 export { NoteService } from "./services/note-service";
 export { NoteSessions } from "./services/note-session";
 export { titleOf, type Page } from "./model/page";

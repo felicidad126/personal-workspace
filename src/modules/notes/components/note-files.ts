@@ -1,4 +1,3 @@
-import { FileRejectedError } from "@/core/errors";
 import type { ID } from "@/core/types";
 import { cleanFileName, isImage, type AttachmentService } from "@/modules/attachments";
 import { downloadBlob } from "@/shared/download";
@@ -9,29 +8,8 @@ import type { NoteService } from "../services/note-service";
 
 export type ExportFormat = "markdown" | "html";
 
-const MAX_IMPORT_BYTES = 5_000_000;
-export const IMPORTED_FILES = ".md,.markdown,.txt,.html,.htm";
-
 // Dimuat saat dipakai: konverternya membawa parser Markdown dan skema editor.
 const loadConverter = () => import("../services/document-converter");
-
-/** Membuat catatan dari file Markdown atau HTML. */
-export async function importNote(file: File, notes: NoteService): Promise<Page> {
-  const [, baseName = file.name, extension = ""] =
-    /^(.*)\.([^.]+)$/.exec(file.name) ?? [];
-  if (!IMPORTED_FILES.split(",").includes(`.${extension.toLowerCase()}`)) {
-    throw new FileRejectedError(file.name, "unsupported");
-  }
-  if (file.size > MAX_IMPORT_BYTES) throw new FileRejectedError(file.name, "too-large");
-
-  const [source, { importHtml, importMarkdown }] = await Promise.all([
-    file.text(),
-    loadConverter(),
-  ]);
-  const convert = /^html?$/i.test(extension) ? importHtml : importMarkdown;
-  const { title, content } = convert(source);
-  return notes.create({ title: title || baseName, content });
-}
 
 export interface ExportDeps {
   notes: NoteService;

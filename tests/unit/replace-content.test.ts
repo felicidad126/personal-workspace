@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AttachmentService } from "@/modules/attachments";
-import { NoteEditor } from "@/modules/notes/components/editor";
+import { NoteEditor, type EditorActions } from "@/modules/notes/components/editor";
 import type { RichTextNode } from "@/modules/notes/model/rich-text";
 import type { NoteDirectory } from "@/modules/notes/services/note-directory";
 
@@ -23,9 +23,10 @@ function edit(content: RichTextNode) {
     host: document.createElement("div"),
     pageId: crypto.randomUUID(),
     content,
-    // Isi di sini hanya paragraf, jadi keduanya tidak pernah dipakai.
+    // Isi di sini hanya paragraf, jadi ketiganya tidak pernah dipakai.
     attachments: undefined as unknown as AttachmentService,
     directory: undefined as unknown as NoteDirectory,
+    actions: undefined as unknown as EditorActions,
     onChange,
     onTransaction: () => undefined,
     onToolbarShortcut: () => undefined,

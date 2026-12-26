@@ -8,6 +8,10 @@ const CONTAINERS = new Set([
   "orderedList",
   "listItem",
   "blockquote",
+  "taskList",
+  "taskItem",
+  "details",
+  "detailsContent",
 ]);
 
 /** Batas pembandingan blok; di atasnya hanya awal dan akhir yang sama yang dikenali. */
@@ -40,11 +44,11 @@ export function mergeDocuments(
   if (
     !CONTAINERS.has(base.type) ||
     local.type !== base.type ||
-    remote.type !== base.type ||
-    !isSameJson(local.attrs, remote.attrs)
+    remote.type !== base.type
   ) {
     return undefined;
   }
+  const attrs = mergeAttributes(base.attrs, local.attrs, remote.attrs);
   const content = mergeBlocks(
     base.content ?? [],
     local.content ?? [],
@@ -55,7 +59,25 @@ export function mergeDocuments(
     (...part) =>
       mergeChanged(...part) ?? mergeBlocks(...part, matchSimilar, mergeChanged),
   );
-  return content && { ...local, content };
+  return attrs && content && { ...local, ...(local.attrs && { attrs }), content };
+}
+
+type Attributes = Readonly<Record<string, unknown>>;
+
+/** Misalnya centang yang hanya diubah di satu versi. `undefined` bila bertentangan. */
+function mergeAttributes(
+  base: Attributes = {},
+  local: Attributes = {},
+  remote: Attributes = {},
+): Attributes | undefined {
+  const merged: Record<string, unknown> = {};
+  for (const key of new Set([...Object.keys(local), ...Object.keys(remote)])) {
+    const [original, mine, theirs] = [base[key], local[key], remote[key]];
+    if (isSameJson(mine, theirs) || isSameJson(original, theirs)) merged[key] = mine;
+    else if (isSameJson(original, mine)) merged[key] = theirs;
+    else return undefined;
+  }
+  return merged;
 }
 
 /** Berjalan dari satu blok yang masih ada di kedua versi ke blok berikutnya. */

@@ -31,10 +31,12 @@ export class AttachmentService {
   }
 
   /** Menyimpan file. Blob ditulis lebih dulu agar metadata tidak pernah tanpa isi. */
-  async add(file: File, owner: Pick<Attachment, "pageId">): Promise<Attachment> {
+  async add(
+    file: File,
+    { id = newId(), ...owner }: Pick<Attachment, "pageId"> & { id?: ID },
+  ): Promise<Attachment> {
     const { name, mimeType } = inspectFile(file);
     const { workspaceId, attachments, store } = this.#deps;
-    const id = newId();
     await store.put(id, new Blob([file], { type: mimeType }));
     try {
       return await attachments.create({

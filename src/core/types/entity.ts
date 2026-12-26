@@ -33,4 +33,9 @@ type ManagedField = "id" | "createdAt" | "updatedAt" | "rev";
  * Data untuk membuat entity. `id` boleh ditentukan pemanggil bila harus diketahui lebih
  * dulu, misalnya attachment yang blob-nya ditulis sebelum metadata.
  */
-export type NewEntity<T extends BaseEntity> = Omit<T, ManagedField> & { id?: ID };
+export type NewEntity<T extends BaseEntity> = Omit<T, ManagedField> & {
+  id?: ID;
+  /** Hanya untuk data yang pindah dari program lain. Tanpa ini, waktunya sekarang. */
+  createdAt?: number | undefined;
+  updatedAt?: number | undefined;
+};

@@ -49,7 +49,7 @@ beforeEach(async () => {
   notes = new NoteService({
     ...shared,
     pages: pageRows,
-    relations: new IdbPageRelations(db, taskRows, attachments),
+    relations: new IdbPageRelations(db, pageRows, taskRows, attachments),
   });
   dashboard = new DashboardService({
     notes,

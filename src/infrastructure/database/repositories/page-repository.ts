@@ -26,6 +26,10 @@ export class IdbPageRepository
     return this.listByIndex("byProject", projectId);
   }
 
+  async hasChildren(id: ID, tx: Transaction): Promise<boolean> {
+    return (await this.countByIndex("byParent", id, tx)) > 0;
+  }
+
   listRecent(limit: number): Promise<Page[]> {
     return this.listLatest("byUpdatedAt", limit, ({ archived }) => !archived);
   }
@@ -34,20 +38,27 @@ export class IdbPageRepository
 export class IdbPageRelations implements PageRelations {
   readonly #tasks: IdbEntityRepository<"tasks">;
   readonly #attachments: IdbEntityRepository<"attachments">;
+  readonly #pages: IdbEntityRepository<"pages">;
   readonly #db: Database;
 
   constructor(
     db: Database,
+    pages: IdbEntityRepository<"pages">,
     tasks: IdbEntityRepository<"tasks">,
     attachments: IdbEntityRepository<"attachments">,
   ) {
     this.#db = db;
+    this.#pages = pages;
     this.#tasks = tasks;
     this.#attachments = attachments;
   }
 
   detachTasks(pageId: ID, tx: Transaction): Promise<ID[]> {
     return this.#tasks.clearReference("byPage", "pageId", pageId, tx);
+  }
+
+  detachPages(pageId: ID, tx: Transaction): Promise<ID[]> {
+    return this.#pages.clearReference("byParent", "parentId", pageId, tx);
   }
 
   detachAttachments(pageId: ID, tx: Transaction): Promise<ID[]> {

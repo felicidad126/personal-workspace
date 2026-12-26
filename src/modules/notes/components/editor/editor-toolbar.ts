@@ -1,8 +1,9 @@
 import type { Editor } from "@tiptap/core";
-import { html, type TemplateResult } from "lit-html";
+import { html, nothing, type TemplateResult } from "lit-html";
 import {
   boldIcon,
   bulletListIcon,
+  checklistIcon,
   chevronDownIcon,
   codeBlockIcon,
   codeIcon,
@@ -16,14 +17,9 @@ import {
 } from "@/shared/components/icons";
 import { menuButton, type MenuItem } from "@/shared/components/menu";
 import { toolbar, toolbarButton } from "@/shared/components/toolbar";
-
-export interface EditorActions {
-  editLink: () => void;
-  pickFiles: () => void;
-  pickPage: () => void;
-}
-
-const HEADING_LEVELS = [1, 2, 3] as const;
+import { HEADING_LEVELS, insertTable, type EditorActions } from "./block-types";
+import { blockItems } from "./blocks";
+import { insertDetails } from "./details";
 
 const separator = html`
   <span class="toolbar-separator" role="separator" aria-orientation="vertical"></span>
@@ -89,6 +85,12 @@ export const editorToolbar = (editor: Editor, actions: EditorActions): TemplateR
         onClick: () => run().toggleOrderedList().run(),
       })}
       ${toolbarButton({
+        label: "Checklist",
+        icon: checklistIcon,
+        pressed: editor.isActive("taskList"),
+        onClick: () => run().toggleTaskList().run(),
+      })}
+      ${toolbarButton({
         label: "Kutipan",
         icon: quoteIcon,
         pressed: editor.isActive("blockquote"),
@@ -108,24 +110,40 @@ export const editorToolbar = (editor: Editor, actions: EditorActions): TemplateR
         content: html`Sisipkan ${chevronDownIcon}`,
         items: [
           { label: "Gambar atau file…", onSelect: actions.pickFiles },
+          { label: "Halaman baru di dalam", onSelect: actions.addPage },
           { label: "Tautan ke catatan…", onSelect: actions.pickPage },
+          {
+            label: "Blok lipat",
+            onSelect: () => {
+              insertDetails(editor);
+            },
+          },
           {
             label: "Tabel",
             disabled: editor.isActive("table"),
-            onSelect: () =>
-              run().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run(),
+            onSelect: () => insertTable(editor),
           },
           { label: "Garis pemisah", onSelect: () => run().setHorizontalRule().run() },
         ],
       })}
       ${menuButton({
-        id: "table-menu",
+        id: "block-menu",
         className: "toolbar-button toolbar-menu",
         within: "toolbar",
-        disabled: !editor.isActive("table"),
-        content: html`Tabel ${chevronDownIcon}`,
-        items: tableItems(run),
+        content: html`Blok ${chevronDownIcon}`,
+        items: () => blockItems(editor),
       })}
+      ${
+        editor.isActive("table")
+          ? menuButton({
+              id: "table-menu",
+              className: "toolbar-button toolbar-menu",
+              within: "toolbar",
+              content: html`Tabel ${chevronDownIcon}`,
+              items: tableItems(run),
+            })
+          : nothing
+      }
     `,
   });
 };

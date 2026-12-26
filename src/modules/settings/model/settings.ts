@@ -13,6 +13,8 @@ export type BackupReminderDays = (typeof BACKUP_REMINDER_DAYS)[number];
 export const settingsSchema = z.object({
   theme: themeSchema.catch("system"),
   sidebarCollapsed: z.boolean().catch(false),
+  /** Halaman yang isinya sedang dibuka di sidebar. */
+  expandedPages: z.array(z.string()).catch([]),
   /** Jarak antar pengingat backup; 0 berarti tidak diingatkan. */
   backupReminderDays: z.literal(BACKUP_REMINDER_DAYS).catch(14),
 });

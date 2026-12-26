@@ -450,3 +450,34 @@ async function contents(db: Awaited<ReturnType<typeof openTestDatabase>>) {
   const rows = await Promise.all(stores.map((store) => db.getAll(store)));
   return rows.flat().map((row) => ({ ...row, rev: 0 }));
 }
+
+it("mengelola halaman di dalam halaman", async () => {
+  const { run, fail } = await setup();
+  await run("note add", { title: "Rumah" });
+  await run("note add", { title: "Dapur", parent: "rumah" });
+  await run("note add", { title: "Cat", parent: "dapur" });
+  await run("note add", { title: "Kerja" });
+
+  expect(await run("note list", { parent: "rumah" })).toMatchObject([
+    { title: "Dapur", parent: "Rumah" },
+  ]);
+  expect(await run("note get", { note: "Rumah" })).toMatchObject({
+    pages: [{ title: "Dapur" }],
+  });
+
+  expect(await fail("note update", { note: "Rumah", parent: "Cat" })).toMatchObject({
+    code: "invalid_input",
+    message: expect.stringContaining("dirinya sendiri") as string,
+  });
+  await run("note update", { note: "Dapur", parent: "Kerja" });
+  expect(await run("note get", { note: "Dapur" })).toMatchObject({ parent: "Kerja" });
+  expect(await fail("note delete", { notes: ["Kerja", "Dapur"] })).toMatchObject({
+    code: "confirmation_required",
+    message: "Hapus catatan “Kerja”, “Dapur” beserta 1 halaman di dalamnya?",
+  });
+
+  await run("note update", { note: "Cat", parent: null });
+  expect(await run("note get", { note: "Cat" })).not.toHaveProperty("parent");
+  await run("note delete", { notes: ["Dapur", "Kerja"] }, true);
+  expect(await run<Item[]>("note list")).toHaveLength(2);
+});

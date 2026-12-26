@@ -28,6 +28,7 @@ export const moreIcon = icon(
 );
 export const chevronDownIcon = icon(svg`<path d="m7 10 5 5 5-5" />`);
 export const chevronUpIcon = icon(svg`<path d="m7 14 5-5 5 5" />`);
+export const chevronRightIcon = icon(svg`<path d="m10 7 5 5-5 5" />`);
 export const offlineIcon = icon(
   svg`<path d="M7.500 18a4 4 0 0 1-.700-7.900A5.500 5.500 0 0 1 9.500 6.700M13 6a5.500 5.500 0 0 1 4.400 4.500 3.800 3.800 0 0 1 1.900 6.300M4 4l16 16" />`,
 );
@@ -51,6 +52,16 @@ export const orderedListIcon = icon(
   svg`<path d="M10 6h11M10 12h11M10 18h11M3 5l1.500-1v4M3 13.500c0-2 3-2 3-.5 0 1-3 1.500-3 3h3" />`,
 );
 export const quoteIcon = icon(svg`<path d="M4 5v14M9 7h11M9 12h11M9 17h7" />`);
+export const checklistIcon = icon(svg`<path d="M4 4h16v16H4zM8 12l3 3 5-6" />`);
+export const detailsIcon = icon(
+  svg`<path d="m4 5 4 3-4 3zM11 8h10M11 13h10M11 18h10" />`,
+);
+export const headingIcon = icon(svg`<path d="M6 5v14M18 5v14M6 12h12" />`);
+export const textIcon = icon(svg`<path d="M5 6h14M12 6v13" />`);
+export const dividerIcon = icon(svg`<path d="M3 12h18M7 6h10M7 18h10" />`);
+export const gripIcon = icon(
+  svg`<circle cx="9" cy="6" r="1" /><circle cx="15" cy="6" r="1" /><circle cx="9" cy="12" r="1" /><circle cx="15" cy="12" r="1" /><circle cx="9" cy="18" r="1" /><circle cx="15" cy="18" r="1" />`,
+);
 export const codeBlockIcon = icon(
   svg`<path d="M3 4h18v16H3zM9 9l-3 3 3 3M15 9l3 3-3 3" />`,
 );

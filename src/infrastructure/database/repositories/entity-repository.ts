@@ -8,7 +8,14 @@ import type {
   NewEntity,
   Transaction,
 } from "@/core/types";
-import { newId, systemClock, type Clock, type IdGenerator } from "@/core/utilities";
+import {
+  applyPatch,
+  newId,
+  systemClock,
+  type Clock,
+  type IdGenerator,
+  type Patch,
+} from "@/core/utilities";
 import type { Database } from "../db";
 import {
   ENTITY_SCHEMAS,
@@ -133,8 +140,12 @@ export class IdbEntityRepository<S extends EntityStoreName> implements EntityRep
     });
   }
 
-  countByIndex(index: IndexNames<WorkspaceDB, S>, key: ID): Promise<number> {
-    return this.#read(undefined, (active) =>
+  countByIndex(
+    index: IndexNames<WorkspaceDB, S>,
+    key: ID,
+    tx?: Transaction,
+  ): Promise<number> {
+    return this.#read(tx, (active) =>
       active.objectStore(this.#store).index(index).count(key),
     );
   }
@@ -145,8 +156,8 @@ export class IdbEntityRepository<S extends EntityStoreName> implements EntityRep
       const entity = this.#parse({
         ...input,
         id: input.id ?? this.#newId(),
-        createdAt: now,
-        updatedAt: now,
+        createdAt: input.createdAt ?? now,
+        updatedAt: input.updatedAt ?? now,
         rev: 1,
       });
       await this.#writable(active).add(entity);
@@ -170,6 +181,20 @@ export class IdbEntityRepository<S extends EntityStoreName> implements EntityRep
       });
       await store.put(next);
       return next;
+    });
+  }
+
+  /**
+   * Mengubah keterangan pada versi terbaru. `updatedAt` dibiarkan karena isi entity itu
+   * sendiri tidak berubah.
+   */
+  annotate(id: ID, changes: Patch<EntityOf<S>>, tx: Transaction): Promise<void> {
+    return this.#write(tx, async (active) => {
+      const store = this.#writable(active);
+      const current: unknown = await store.get(id);
+      if (current === undefined) throw new NotFoundError(this.#store, id);
+      const entity = this.#parse(current);
+      await store.put(applyPatch(entity, { ...changes, rev: entity.rev + 1 }));
     });
   }
 

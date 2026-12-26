@@ -52,7 +52,12 @@ describe("WorkspaceService.ensureDefault", () => {
 
 describe("SettingsService", () => {
   const service = () => new SettingsService(new IdbKeyValueRepository(db, "settings"));
-  const DEFAULTS = { theme: "system", sidebarCollapsed: false, backupReminderDays: 14 };
+  const DEFAULTS = {
+    theme: "system",
+    sidebarCollapsed: false,
+    expandedPages: [],
+    backupReminderDays: 14,
+  };
 
   it("memakai default sebelum ada yang disimpan", async () => {
     expect(await service().load()).toEqual(DEFAULTS);

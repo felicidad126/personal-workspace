@@ -3,6 +3,7 @@ import {
   test as base,
   type BrowserContext,
   type Download,
+  type Locator,
   type Page,
 } from "@playwright/test";
 import { startSite, type Site } from "./site";
@@ -157,13 +158,14 @@ export async function createNote(page: Page, title: string): Promise<void> {
   await expectEditorFocused(page);
 }
 
+/** `scope` dapat dipersempit bila tombol yang sama juga ada di sidebar. */
 export async function chooseFromMenu(
-  page: Page,
+  scope: Page | Locator,
   menu: string,
   item: string,
 ): Promise<void> {
-  await page.getByRole("button", { name: menu }).click();
-  await page.getByRole("menuitem", { name: item }).click();
+  await scope.getByRole("button", { name: menu }).click();
+  await scope.getByRole("menuitem", { name: item }).click();
 }
 
 /** Membuat penulisan ke satu store gagal sampai halaman dimuat ulang atau dipulihkan. */
@@ -204,6 +206,9 @@ export const overflowOf = (page: Page): Promise<number> =>
       0,
     ),
   );
+
+/** Isi halaman, tanpa sidebar yang memuat tautan ke semua catatan. */
+export const mainOf = (page: Page) => page.getByRole("main");
 
 /** Judul halaman, bukan judul dialog yang sedang terbuka di atasnya. */
 export const headingOf = (page: Page) =>

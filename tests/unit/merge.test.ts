@@ -145,6 +145,49 @@ describe("mergeDocuments", () => {
     ).toEqual(doc(list("a server", "b lokal")));
   });
 
+  it("menggabungkan centang dan suntingan di butir yang sama maupun berbeda", () => {
+    const tasks = (...items: [string, boolean][]) =>
+      doc({
+        type: "taskList",
+        content: items.map(([text, checked]) => ({
+          type: "taskItem",
+          attrs: { checked },
+          content: [p(text)],
+        })),
+      });
+    expect(
+      mergeDocuments(
+        tasks(["cat", false], ["kuas", false], ["rol", true]),
+        tasks(["cat", true], ["kuas", false], ["rol", true]),
+        tasks(["cat putih", false], ["kuas", true], ["rol", true]),
+      ),
+    ).toEqual(tasks(["cat putih", true], ["kuas", true], ["rol", true]));
+  });
+
+  it("menggabungkan judul dan isi blok lipat, tetapi tidak atribut yang bertentangan", () => {
+    const details = (summary: string, ...content: RichTextNode[]) =>
+      doc({
+        type: "details",
+        content: [
+          { type: "detailsSummary", content: [{ type: "text", text: summary }] },
+          { type: "detailsContent", content },
+        ],
+      });
+    expect(
+      mergeDocuments(
+        details("Judul", p("a"), p("b")),
+        details("Judul baru", p("a"), p("b")),
+        details("Judul", p("a"), p("b2")),
+      ),
+    ).toEqual(details("Judul baru", p("a"), p("b2")));
+
+    const numbered = (start: number, text: string) =>
+      doc({ ...list(text), type: "orderedList", attrs: { start } });
+    expect(
+      mergeDocuments(numbered(1, "a"), numbered(2, "a"), numbered(3, "a")),
+    ).toBeUndefined();
+  });
+
   it("menolak bila paragraf yang sama diubah, atau diubah di satu sisi dan dihapus di sisi lain", () => {
     expect(
       mergeDocuments(texts("a", "b"), texts("a", "b1"), texts("a", "b2")),

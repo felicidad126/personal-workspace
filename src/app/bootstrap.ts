@@ -1,6 +1,7 @@
 import { html, render, type TemplateResult } from "lit-html";
 import { openDatabase } from "@/infrastructure/database/db";
 import { BrowserAppInstaller } from "@/infrastructure/pwa/browser-app-installer";
+import { createPageTree, NoteActions } from "@/modules/notes";
 import { mountToaster } from "@/shared/components/toaster";
 import { describeError } from "@/shared/error-message";
 import { createBackupUi } from "./backup";
@@ -8,7 +9,7 @@ import { createBanners } from "./banners";
 import { internetConnection } from "./connection";
 import { createErrorReporter, installGlobalErrorHandlers } from "./error-reporting";
 import { trackInputMode } from "./input-mode";
-import { createModuleRoutes } from "./module-routes";
+import { createModuleRoutes, openNote, openNoteList } from "./module-routes";
 import { installPalette, PALETTE_SHORTCUT } from "./palette";
 import { startPwa } from "./pwa";
 import { startRouter } from "./router";
@@ -84,6 +85,22 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
     const preferences = await settings.load();
     applyTheme(preferences.theme);
 
+    const noteActions = new NoteActions({
+      ...services,
+      openNote,
+      notify: toaster.show,
+      onError: report,
+    });
+    const pageTree = createPageTree({
+      directory: services.directory,
+      actions: noteActions,
+      expanded: preferences.expandedPages,
+      onExpandedChange: (expanded) => {
+        settings.set("expandedPages", expanded).catch(report);
+      },
+      openList: openNoteList,
+    });
+
     trackInputMode();
     const shell = mountShell(root, {
       banners,
@@ -95,6 +112,7 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       },
       onSearch: installPalette({ ...services, taskUi, onError: report }),
       searchShortcut: PALETTE_SHORTCUT,
+      mountPages: pageTree.mount,
     });
 
     const setTitle = (title: string) => {
@@ -106,6 +124,7 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       routes: createModuleRoutes(services, {
         taskUi,
         backupUi,
+        noteActions,
         setTitle,
         notify: toaster.show,
         mountSync: server?.mountSection,
@@ -116,11 +135,13 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       onNavigate: (path, title) => {
         setTitle(title);
         shell.setPath(path);
+        pageTree.setCurrent(/^\/notes\/(.+)$/.exec(path)?.[1]);
       },
       onError: report,
     });
 
     // Setelah halaman pertama tampil, agar pembacaan index tidak mendahului datanya.
+    services.directory.load().catch(report);
     services.search.start();
     backupUi.start();
     startPwa({ ...services, banners, notify: toaster.show, onError: report });

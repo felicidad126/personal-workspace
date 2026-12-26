@@ -20,7 +20,10 @@ const { nodes, marks } = defaultMarkdownSerializer as unknown as {
   marks: Record<"code" | "em" | "link" | "strong", MarkdownSerializer["marks"][string]>;
 };
 
-/** Bawaan `prosemirror-markdown` dengan nama node Tiptap, ditambah tabel dan coretan. */
+/**
+ * Bawaan `prosemirror-markdown` dengan nama node Tiptap, ditambah checklist, blok lipat,
+ * tabel, dan coretan.
+ */
 export const markdownSerializer = new MarkdownSerializer(
   {
     paragraph: nodes.paragraph,
@@ -31,6 +34,27 @@ export const markdownSerializer = new MarkdownSerializer(
       state.renderList(node, "  ", () => "- ");
     },
     listItem: nodes.list_item,
+    taskList: (state, node) => {
+      state.renderList(node, "  ", () => "- ");
+    },
+    taskItem: (state, node) => {
+      state.write(node.attrs.checked ? "[x] " : "[ ] ");
+      state.renderContent(node);
+    },
+    // Baris kosong membuat isinya tetap dibaca sebagai Markdown, bukan HTML.
+    details: (state, node) => {
+      state.write("<details>\n");
+      state.renderContent(node);
+      state.write("</details>");
+      state.closeBlock(node);
+    },
+    detailsSummary: (state, node) => {
+      state.write(`<summary>${escapeHtml(node.textContent)}</summary>`);
+      state.closeBlock(node);
+    },
+    detailsContent: (state, node) => {
+      state.renderContent(node);
+    },
     horizontalRule: nodes.horizontal_rule,
     hardBreak: nodes.hard_break,
     orderedList: (state, node) => {
@@ -101,6 +125,9 @@ function writeTable(state: MarkdownSerializerState, table: DocumentNode): void {
   });
   state.closeBlock(table);
 }
+
+const escapeHtml = (text: string): string =>
+  text.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
 
 const cellText = (cell: DocumentNode): string =>
   markdownSerializer

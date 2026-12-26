@@ -1,9 +1,17 @@
 import type { ID } from "@/core/types";
 import { attachmentIdsOf, plainTextOf, titleOf, type Page } from "@/modules/notes";
 import { normalizeTag } from "@/modules/notes/model/page";
+import { PageTree } from "@/modules/notes/model/page-tree";
 import { walkNodes, type RichTextNode } from "@/modules/notes/model/rich-text";
 import { confirmLoss, dataCommand, quoteAll, type DataContext } from "../engine/context";
-import { isoTime, namesOf, patchOf, present, projectIdOf } from "../engine/fields";
+import {
+  isoTime,
+  namesOf,
+  noteIdOf,
+  patchOf,
+  present,
+  projectIdOf,
+} from "../engine/fields";
 import { findMany, findOne } from "../engine/references";
 import { CliError } from "../errors";
 
@@ -22,11 +30,16 @@ const viewOf = (page: Page, names: ReadonlyMap<ID, string>) =>
     id: page.id,
     title: titleOf(page),
     tags: page.tags.length > 0 ? page.tags : undefined,
+    parent: names.get(page.parentId ?? ""),
     project: names.get(page.projectId ?? ""),
     pinned: page.pinned || undefined,
     archived: page.archived || undefined,
     updatedAt: isoTime(page.updatedAt),
   });
+
+/** Halaman yang tampil di dalam `page`: yang sama-sama aktif atau sama-sama diarsipkan. */
+const treeAround = async ({ notes }: DataContext, page: Page): Promise<PageTree<Page>> =>
+  new PageTree((await notes.list()).filter(({ archived }) => archived === page.archived));
 
 const find = async ({ notes }: DataContext, reference: string): Promise<Page> =>
   findOne(await notes.list(), reference, "catatan", titleOf);
@@ -91,11 +104,13 @@ export const noteCommands = {
     options: {
       tag: { type: "text", help: "Hanya yang memiliki tag ini" },
       project: { type: "ref", help: "Hanya catatan project ini" },
+      parent: { type: "ref", help: "Hanya yang tepat di dalam catatan ini" },
       pinned: { type: "boolean", help: "Hanya yang disematkan" },
       archived: { type: "boolean", help: "Hanya yang diarsipkan" },
     },
     async run(context, input) {
       const projectId = await projectIdOf(context, input.project);
+      const parentId = await noteIdOf(context, input.parent);
       const tag = input.tag && normalizeTag(input.tag);
       const names = await namesOf(context);
       return (await context.notes.list())
@@ -104,7 +119,8 @@ export const noteCommands = {
             page.archived === (input.archived ?? false) &&
             (input.pinned === undefined || page.pinned === input.pinned) &&
             (!tag || page.tags.includes(tag)) &&
-            (!projectId || page.projectId === projectId),
+            (!projectId || page.projectId === projectId) &&
+            (!parentId || page.parentId === parentId),
         )
         .map((page) => viewOf(page, names));
     },
@@ -125,7 +141,14 @@ export const noteCommands = {
           : format === "text"
             ? plainTextOf(page.content)
             : await exportNote(context, page, format);
-      return { ...viewOf(page, await namesOf(context)), content };
+      const children = (await treeAround(context, page)).childrenOf(page.id);
+      return {
+        ...viewOf(page, await namesOf(context)),
+        ...(children.length > 0 && {
+          pages: children.map((child) => ({ id: child.id, title: titleOf(child) })),
+        }),
+        content,
+      };
     },
   }),
 
@@ -136,6 +159,7 @@ export const noteCommands = {
       ...CONTENT_OPTIONS,
       tag: { type: "list", help: "Tag" },
       project: { type: "ref", help: "Project pemiliknya" },
+      parent: { type: "ref", help: "Catatan yang akan memuatnya" },
       pinned: { type: "boolean", help: "Sematkan" },
     },
     writes: true,
@@ -147,6 +171,7 @@ export const noteCommands = {
           content: imported?.content,
           tags: input.tag && tagsFrom(input.tag),
           projectId: await projectIdOf(context, input.project),
+          parentId: await noteIdOf(context, input.parent),
         }),
       });
       if (input.pinned) await context.notes.update(id, { pinned: true });
@@ -165,6 +190,11 @@ export const noteCommands = {
       "add-tag": { type: "list", help: "Tambah tag" },
       "remove-tag": { type: "list", help: "Lepas tag" },
       project: { type: "ref", help: "Project", clearable: true },
+      parent: {
+        type: "ref",
+        help: "Pindahkan ke dalam catatan ini, atau none untuk tingkat teratas",
+        clearable: true,
+      },
       pinned: { type: "boolean", help: "Sematkan, atau --no-pinned" },
       archived: { type: "boolean", help: "Arsipkan, atau --no-archived" },
     },
@@ -203,6 +233,10 @@ export const noteCommands = {
       if (Object.keys(properties).length > 0) {
         await context.notes.update(page.id, properties);
       }
+      const parentId = await noteIdOf(context, input.parent);
+      if (parentId !== undefined) {
+        await context.notes.move(page.id, { parentId: parentId ?? undefined });
+      }
       return { id: page.id };
     },
   }),
@@ -232,14 +266,25 @@ export const noteCommands = {
   }),
 
   "note delete": dataCommand({
-    summary: "Menghapus catatan; tugas yang terkait dilepas, bukan dihapus",
+    summary:
+      "Menghapus catatan beserta isinya; tugas yang terkait dilepas, bukan dihapus",
     args: ["notes..."],
     writes: true,
     async run(context, input) {
       const all = await context.notes.list();
       const chosen = findMany(all, input.notes, "catatan", titleOf);
-      confirmLoss(context, `Hapus catatan ${quoteAll(chosen.map(titleOf))}?`);
-      for (const { id } of chosen) await context.notes.delete(id);
+      const targets = new Set(chosen.map(({ id }) => id));
+      const inner = new Set<ID>();
+      for (const page of chosen) {
+        const tree = await treeAround(context, page);
+        for (const { id } of tree.descendantsOf(page.id)) inner.add(id);
+      }
+      const others = [...inner].filter((id) => !targets.has(id)).length;
+      confirmLoss(
+        context,
+        `Hapus catatan ${quoteAll(chosen.map(titleOf))}${others > 0 ? ` beserta ${others} halaman di dalamnya` : ""}?`,
+      );
+      for (const id of targets) if (!inner.has(id)) await context.notes.delete(id);
     },
   }),
 };
@@ -264,7 +309,8 @@ function joinDocuments(first: RichTextNode, second: RichTextNode): RichTextNode 
 
 /** Butir yang ditambahkan setelah daftar sejenis melanjutkan daftar itu, seperti di editor. */
 const isSameList = (last: RichTextNode, next: RichTextNode): boolean =>
-  last.type === next.type && ["bulletList", "orderedList"].includes(last.type);
+  last.type === next.type &&
+  ["bulletList", "orderedList", "taskList"].includes(last.type);
 
 function replaceText(
   document: RichTextNode,

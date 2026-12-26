@@ -1,8 +1,7 @@
 import { z } from "@/core/validation";
 import { idSchema, type StoreName } from "@/core/types";
 
-/** Dinaikkan bila server dan aplikasi versi lama tidak dapat lagi saling memahami. */
-export const SYNC_PROTOCOL = 1;
+export { SYNC_PROTOCOL } from "./protocol-version";
 
 export const PROTOCOL_HEADER = "x-workspace-protocol";
 export const DEVICE_HEADER = "x-workspace-device";

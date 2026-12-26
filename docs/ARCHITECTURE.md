@@ -61,12 +61,14 @@ modules/notes/
 ├── index.ts            # API publik modul
 ├── model/
 │   ├── page.ts         # tipe + skema Zod
+│   ├── page-tree.ts    # susunan halaman bertingkat
 │   └── page-repository.ts   # interface repository
 ├── services/
 │   ├── note-service.ts     # command dan query
 │   ├── autosave-queue.ts
 │   ├── note-session.ts     # satu catatan yang sedang diedit
-│   └── document-converter.ts   # impor dan ekspor
+│   ├── document-converter.ts   # impor dan ekspor satu dokumen
+│   └── archive-import.ts   # impor ZIP berisi banyak halaman
 └── components/
     ├── notes-page.ts       # daftar
     ├── note-page.ts        # satu catatan
@@ -422,13 +424,17 @@ Backup harian memakai format yang sama dengan aplikasi (§7.6), ditulis lewat fi
 ## 8. Editor
 
 - Tiptap v3, hanya extension berlisensi MIT.
-- Extension dasar: StarterKit, Table, Link, Placeholder.
+- Extension dasar: StarterKit, Table, Link, Placeholder, TaskList, dan Details.
 - Custom node:
   - `attachmentImage` dan `attachmentFile` dengan atribut `attachmentId`.
   - `pageLink` dengan atribut `pageId`; judul di-resolve saat render, dan link ke page yang sudah dihapus ditampilkan sebagai rusak.
+- Satu daftar bentuk blok, `block-types.ts`, dipakai oleh menu `/`. Menu itu adalah listbox yang dikendalikan dari editor lewat `aria-activedescendant`, sehingga fokus tidak pernah meninggalkan tulisan.
+- Blok dipindahkan dengan pegangan di sebelah kirinya, atau lewat menu “Blok” di toolbar dan `Alt+Shift+↑/↓` untuk keyboard dan layar sentuh. Semuanya memakai fungsi yang sama di `blocks.ts`.
+- Terbuka atau tertutupnya blok lipat tidak disimpan di dokumen.
 - Tiptap JSON adalah source of truth. HTML dan Markdown hanya format turunan untuk export.
 - HTML hasil import diparse oleh `DOMParser` di dokumen inert, sehingga skrip tidak berjalan dan gambar tidak diunduh, lalu hanya node dan mark yang dikenal skema yang diambil. HTML mentah tidak pernah masuk ke halaman. Markdown diubah menjadi HTML lebih dulu dan melewati jalur yang sama.
 - URL dibatasi ke protokol `http`, `https`, `mailto`, baik dari import, tempelan, isi tersimpan, maupun dialog tautan. Extension `Link` bawaan diganti versi yang hanya mengenal `href` dan `title`, agar isi tidak dapat mengatur `target` atau `class`.
+- **Impor ZIP** (`archive-import.ts`) menyusun halaman dari letak filenya: isi folder `Judul/` berada di dalam `Judul.md`. `docmost-metadata.json` dipakai bila ada, untuk urutan dan tanggal. Tautan ke file lain di dalam ZIP menjadi `pageLink` atau lampiran; ID yang tertulis di dalam file tidak pernah dipercaya. Semua halaman ditulis dalam satu transaksi di akhir, dan yang tidak ikut selalu dilaporkan beserta alasannya.
 - `colspan` dan `rowspan` dibatasi 100.
 - Isi diperiksa terhadap skema sebelum editor dibuat. Tiptap mengganti isi yang tidak dikenal dengan dokumen kosong, yang kemudian akan tersimpan menimpa aslinya; catatan seperti itu tidak dibuka.
 - Tipe MIME lampiran ditentukan dari ekstensi yang diizinkan, bukan dari klaim browser. HTML dan SVG ditolak karena dapat membawa skrip.
@@ -462,7 +468,7 @@ Toast bertahan sampai ditutup pengguna, dan pesan yang masih tampil tidak digand
 | Paket | Untuk | Catatan |
 |---|---|---|
 | `lit-html` | Templating | Hanya `html`, `render`, dan directive |
-| `@tiptap/core`, `@tiptap/pm`, `@tiptap/starter-kit`, `@tiptap/extensions`, `@tiptap/extension-table`, `@tiptap/extension-link` | Editor | Mayor v3, lisensi MIT saja |
+| `@tiptap/core`, `@tiptap/pm`, `@tiptap/starter-kit`, `@tiptap/extensions`, `@tiptap/extension-table`, `@tiptap/extension-link`, `@tiptap/extension-list`, `@tiptap/extension-details` | Editor | Mayor v3, lisensi MIT saja |
 | `idb` | Wrapper IndexedDB | — |
 | `zod` | Validasi runtime | Diimpor lewat `core/validation`, yang mematikan kompilasi skema dengan `new Function` |
 | `flexsearch` | Full-text search | 0.8.x |
@@ -591,5 +597,12 @@ TypeScript ditahan di 6.0 karena `typescript-eslint` 8 belum mendukung versi 7.
 | 65 | Catatan yang tidak dapat digabung disimpan sebagai salinan, bukan ditanyakan (2026-12-26) | Bentrokan ditemukan saat sinkronisasi, ketika pengguna bisa sedang mengerjakan hal lain; tidak ada tulisan yang boleh hilang karena pertanyaan yang terlewat |
 | 66 | Dua build dari kode yang sama, dengan dan tanpa server (2026-12-26) | Halaman di hosting statis tetap tidak dapat menghubungi origin mana pun, dan tidak memuat kode yang tidak dipakainya |
 | 67 | CLI terhubung ke server seperti satu perangkat lagi (2026-12-26) | Agen AI di komputer server mengelola data yang sama tanpa Chrome, dan perubahannya langsung tampil di ponsel |
+| 68 | Halaman bertingkat lewat `parentId` pada page, bukan daftar anak pada induknya (2026-12-26) | Memindahkan halaman hanya mengubah satu record, sehingga dua perangkat jarang berbentrokan. Record lama tidak perlu diubah |
+| 69 | Lingkaran induk diputus saat dibaca, bukan diperbaiki di database (2026-12-26) | Semua perangkat menghitung susunan yang sama tanpa saling mengirim perbaikan |
+| 70 | Checklist dan blok lipat memakai `@tiptap/extension-list` dan `@tiptap/extension-details` (2026-12-26) | Keduanya MIT dan sudah menangani penyuntingan lewat keyboard; skemanya tetap berada di allowlist kita |
+| 71 | Keadaan terbuka blok lipat tidak disimpan (2026-12-26) | Membuka blok untuk membaca tidak boleh menandai catatan sebagai diubah atau mengirimnya ke perangkat lain |
+| 72 | Menu `/` dan pegangan blok dibuat sendiri, tanpa `@tiptap/suggestion` dan `extension-drag-handle` (2026-12-26) | Menunya di-render lit-html seperti bagian UI lain dan memakai menu yang sudah ada, tanpa dependency tambahan |
+| 73 | ZIP dari Docmost diimpor langsung, tanpa dibongkar dulu (2026-12-26) | Susunan halaman, gambar, dan tautan antar halaman hanya diketahui bila semua filenya dibaca bersama |
+| 74 | Diagram SVG tidak diimpor, tetapi disebutkan di hasil impor (2026-12-26) | SVG dapat membawa skrip; membersihkannya membutuhkan sanitizer tersendiri |
 
 Perubahan berikutnya ditambahkan sebagai baris baru dengan tanggal; baris lama tidak dihapus.

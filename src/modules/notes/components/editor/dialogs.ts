@@ -49,7 +49,11 @@ export async function linkPage(
   currentId: ID,
 ): Promise<void> {
   const pageId = await pickPage(directory, currentId);
-  if (!pageId || editor.isDestroyed) return;
+  if (pageId) insertPageLink(editor, pageId);
+}
+
+export function insertPageLink(editor: Editor, pageId: ID): void {
+  if (editor.isDestroyed) return;
   editor
     .chain()
     .focus()

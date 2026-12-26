@@ -309,6 +309,17 @@
     border-block-start: 1px solid var(--color-border);
   }
 
+  /* Daftarnya dapat panjang, dan tombol di bawahnya harus tetap terlihat. */
+  .skipped-files {
+    max-block-size: 40dvh;
+    overflow-y: auto;
+    overflow-wrap: anywhere;
+
+    h2 {
+      font-size: var(--text-md);
+    }
+  }
+
   .dialog-actions {
     display: flex;
     flex-wrap: wrap;

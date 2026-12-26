@@ -5,6 +5,7 @@ import {
   mountDatabasesPage,
   type DatabaseUiDeps,
 } from "@/modules/databases";
+import { openArchive } from "@/infrastructure/backup/archive";
 import { createNotesFilter, mountNotePage, mountNotesPage } from "@/modules/notes";
 import {
   mountProjectPage,
@@ -20,6 +21,7 @@ import {
 } from "@/modules/tasks";
 import { mountSearchPage } from "@/modules/search";
 import type { Unmount } from "@/shared/view";
+import type { NoteActions } from "@/modules/notes";
 import type { BackupUi } from "./backup";
 import type { Route } from "./router";
 import type { Services } from "./services";
@@ -29,14 +31,18 @@ import { APP_VERSION } from "./version";
 interface PageContext {
   taskUi: TaskUiDeps;
   backupUi: BackupUi;
+  noteActions: NoteActions;
   setTitle: (title: string) => void;
   notify: (message: string) => void;
   mountSync: ((root: HTMLElement) => Unmount) | undefined;
   onError: (error: unknown) => void;
 }
 
-const openNote = (id: ID) => {
+export const openNote = (id: ID): void => {
   location.hash = `#/notes/${id}`;
+};
+export const openNoteList = (): void => {
+  location.hash = "#/notes";
 };
 const openProject = (id: ID) => {
   location.hash = `#/projects/${id}`;
@@ -48,9 +54,17 @@ const openDatabase = (id: ID) => {
 /** Halaman semua modul, beserta sambungan antar modul yang tidak saling mengenal. */
 export function createModuleRoutes(
   services: Services,
-  { taskUi, backupUi, setTitle, notify, mountSync, onError }: PageContext,
+  {
+    taskUi,
+    backupUi,
+    noteActions: actions,
+    setTitle,
+    notify,
+    mountSync,
+    onError,
+  }: PageContext,
 ): Route[] {
-  const { events, notes, sessions, projects, attachments } = services;
+  const { events, notes, sessions, directory, projects, attachments } = services;
   const { settings, storage } = services;
 
   const projectUi: ProjectUiDeps = {
@@ -80,10 +94,14 @@ export function createModuleRoutes(
       mount: (outlet) =>
         mountNotesPage(outlet, {
           notes,
-          sessions,
+          attachments,
+          openArchive,
+          directory,
+          actions,
           events,
           filter: notesFilter,
           openNote,
+          notify,
           onError,
         }),
     },
@@ -95,12 +113,12 @@ export function createModuleRoutes(
           notes,
           sessions,
           attachments,
+          directory,
+          actions,
           taskUi,
           events,
           openNote,
-          openList: () => {
-            location.hash = "#/notes";
-          },
+          openList: openNoteList,
           onTitleChange: setTitle,
           notify,
           onError,

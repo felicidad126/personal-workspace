@@ -1,8 +1,8 @@
 # DATABASE_SCHEMA.md — Personal Workspace
 
-**Status:** Versi 1 terimplementasi
+**Status:** Versi 2 terimplementasi
 **Database:** `personal-workspace-db` (IndexedDB)
-**Versi skema:** 1
+**Versi skema:** 2
 **Dokumen terkait:** `ARCHITECTURE.md`, `IMPLEMENTATION_PLAN.md`
 
 ---
@@ -41,6 +41,7 @@
 |---|---|---|---|---|
 | `pages` | `byWorkspace` | `workspaceId` | | Daftar note |
 | `pages` | `byProject` | `projectId` | | Note milik project |
+| `pages` | `byParent` | `parentId` | | Halaman di dalam sebuah halaman (sejak versi 2) |
 | `pages` | `byUpdatedAt` | `updatedAt` | | Recently edited |
 | `pages` | `byTag` | `tags` | `multiEntry` | Filter tag |
 | `tasks` | `byWorkspace` | `workspaceId` | | Daftar task |
@@ -84,9 +85,18 @@ MVP memiliki tepat satu workspace, dibuat saat first run. ID-nya disimpan di `me
 | `content` | Tiptap `JSONContent` | ya | Source of truth |
 | `tags` | string[] | ya | Lowercase, tanpa duplikat |
 | `projectId` | string | tidak | |
+| `parentId` | string | tidak | Halaman yang memuatnya; tanpa ini, berada di tingkat teratas |
+| `position` | number | tidak | Urutan di antara saudaranya. Baru diisi saat dipindahkan; sebelum itu `createdAt` yang dipakai |
 | `pinned` | boolean | ya | |
 | `archived` | boolean | ya | |
 | `schemaVersion` | number | ya | Versi skema dokumen Tiptap, mulai dari 1 |
+
+Aturan halaman bertingkat:
+
+- Susunannya selalu dibaca lewat `PageTree`. Halaman yang induknya tidak ada tampil di tingkat teratas.
+- `NoteService.move` menolak memindahkan halaman ke dalam dirinya sendiri atau ke halaman di dalamnya. Dua perangkat yang offline tetap dapat menghasilkan lingkaran; `PageTree` melepas halaman dengan ID terkecil, sehingga semua perangkat menampilkan susunan yang sama.
+- Memindahkan tidak mengubah `updatedAt`, tetapi menaikkan `rev`.
+- Mengarsipkan, mengembalikan, dan menghapus berlaku juga untuk semua halaman di dalamnya yang keadaannya sama. Halaman aktif di dalam halaman yang diarsipkan tidak ikut terhapus bersama arsipnya.
 
 ### 4.3 Task
 
@@ -244,6 +254,7 @@ Keduanya berbentuk `{ key, value, updatedAt }`.
 |---|---|---|
 | `settings` | `theme` | `light` \| `dark` \| `system` |
 | `settings` | `sidebarCollapsed` | boolean |
+| `settings` | `expandedPages` | string[], ID halaman yang dibuka di sidebar |
 | `settings` | `backupReminderDays` | `7` \| `14` \| `30` \| `0` (mati) |
 | `metadata` | `defaultWorkspaceId` | string |
 | `metadata` | `lastBackupAt` | number |
@@ -254,7 +265,7 @@ Keduanya berbentuk `{ key, value, updatedAt }`.
 | `metadata` | `installInviteDismissedAt` | number |
 | `metadata` | `syncLink` | string, hanya di perangkat yang terhubung ke server (§11) |
 
-Nilai `settings` yang hilang atau tidak valid dibaca sebagai default (`theme`: `system`, `sidebarCollapsed`: `false`, `backupReminderDays`: `14`) tanpa memengaruhi key lain. `theme` juga dicerminkan ke `localStorage` agar dapat diterapkan sebelum render pertama; salinan itu bukan sumber data.
+Nilai `settings` yang hilang atau tidak valid dibaca sebagai default (`theme`: `system`, `sidebarCollapsed`: `false`, `expandedPages`: kosong, `backupReminderDays`: `14`) tanpa memengaruhi key lain. `theme` juga dicerminkan ke `localStorage` agar dapat diterapkan sebelum render pertama; salinan itu bukan sumber data.
 
 `defaultWorkspaceId` dan workspace-nya dibuat dalam satu transaksi. Bila key ini kosong tetapi workspace sudah ada, workspace pertama yang dipakai.
 
@@ -268,6 +279,7 @@ IndexedDB tidak memiliki foreign key. Semua aturan di bawah dijalankan oleh serv
 |---|---|---|
 | Project | Task, Page, Attachment (`projectId`) | Detach: `projectId` dihapus dari ketiganya |
 | Task (parent) | Subtask (`parentTaskId`) | Cascade, dengan konfirmasi |
+| Page | Page di dalamnya (`parentId`) | Cascade, dengan konfirmasi, bila sama-sama aktif atau sama-sama diarsipkan; selain itu detach |
 | Page | Task (`pageId`) | Detach |
 | Page | Revision | Cascade |
 | Page | Attachment | Detach, lalu dibersihkan garbage collection |
@@ -293,7 +305,7 @@ Setiap write oleh repository mengikuti urutan ini di dalam satu transaksi `readw
 
 Pengecualiannya detach (§5), yang tidak memeriksa `rev` dan tidak mengubah `updatedAt`.
 
-Repository memisahkan `create` (menetapkan `rev` 1, `createdAt`, dan `updatedAt`) dari `update`. `update` terhadap entity yang sudah dihapus menghasilkan `NotFoundError`, sehingga tab lain tidak dapat menghidupkannya kembali, dan `createdAt` selalu diambil dari database.
+Repository memisahkan `create` (menetapkan `rev` 1, `createdAt`, dan `updatedAt`) dari `update`. `update` terhadap entity yang sudah dihapus menghasilkan `NotFoundError`, sehingga tab lain tidak dapat menghidupkannya kembali, dan `createdAt` selalu diambil dari database. Hanya impor yang mengisi `createdAt` dan `updatedAt` sendiri saat `create`, agar tanggal dari aplikasi asal tidak hilang.
 
 Saat membaca daftar, record yang tidak lolos skema dilewati dan dilaporkan; saat dibaca langsung dengan ID, record itu menghasilkan `ValidationError`.
 
@@ -350,7 +362,7 @@ export type Migration = (
 ) => void | Promise<void>;
 
 // infrastructure/database/migrations/index.ts
-export const MIGRATIONS: MigrationList = [v1];
+export const MIGRATIONS: MigrationList = [v1, v2];
 ```
 
 Versi database sama dengan panjang `MIGRATIONS`; migrasi baru selalu ditambahkan di akhir. Tipe `db` di sini sengaja bukan `WorkspaceDB`, karena tipe itu menggambarkan versi terkini sedangkan migrasi lama bekerja pada struktur lama.
@@ -402,6 +414,11 @@ export const v1: Migration = (db) => {
   db.createObjectStore("settings", { keyPath: "key" });
   db.createObjectStore("metadata", { keyPath: "key" });
 };
+
+// infrastructure/database/migrations/v2.ts
+export const v2: Migration = (_db, tx) => {
+  tx.objectStore("pages").createIndex("byParent", "parentId");
+};
 ```
 
 Pembuatan workspace default bukan bagian dari migrasi; itu tugas service saat first run.
@@ -439,14 +456,14 @@ Record yang tidak lolos skema tidak masuk ke backup, dan jumlahnya disebutkan ke
 
 Dijalankan setelah restore dan tersedia manual di Settings:
 
-- Setiap `workspaceId`, `projectId`, `pageId`, `parentTaskId`, dan `databaseId` menunjuk record yang ada.
+- Setiap `workspaceId`, `projectId`, `pageId`, `parentId`, `parentTaskId`, dan `databaseId` menunjuk record yang ada.
 - Setiap record `attachments` memiliki blob, dan sebaliknya.
 - Setiap `attachmentId` dalam konten page memiliki record attachment.
 - Setiap key dalam `DatabaseRecord.values` cocok dengan property di database-nya dan nilainya valid.
 - Tidak ada subtask bertingkat lebih dari satu.
 - Setiap record dapat dibaca dengan skemanya.
 
-Hasilnya berupa laporan. Perbaikan otomatis terbatas pada detach referensi yang rusak (`projectId`, `pageId`, `parentTaskId`), dan hanya dengan persetujuan pengguna. Masalah lain hanya dilaporkan.
+Hasilnya berupa laporan. Perbaikan otomatis terbatas pada detach referensi yang rusak (`projectId`, `pageId`, `parentId`, `parentTaskId`), dan hanya dengan persetujuan pengguna. Masalah lain hanya dilaporkan.
 
 ## 11. Data sinkronisasi
 
@@ -472,3 +489,10 @@ Hanya ada bila aplikasi dipakai dengan server sendiri (`ARCHITECTURE.md` §7.9).
 Yang disamakan adalah `pages`, `tasks`, `projects`, `databases`, `databaseRecords`, `databaseViews`, `attachments`, dan `revisions`. `settings` milik setiap perangkat, dan `workspaceId` diterjemahkan karena setiap perangkat membuat ID workspace-nya sendiri. Isi lampiran berada di folder `attachments/`, satu file per ID.
 
 Aplikasi dan server selalu dibangun bersama. Bila bentuk record berubah (§8), naikkan juga `SYNC_PROTOCOL`, agar perangkat dengan versi lama diminta memperbarui diri alih-alih mengirim record yang tidak dikenal.
+
+Versi `workspace.sqlite` dicatat di `PRAGMA user_version`. Naikkan `SCHEMA_VERSION` di `sync-database.ts` bila bentuk tabel atau record berubah, supaya program lama menolak membukanya. Sebelum menaikkannya, server menyimpan salinan yang masih dapat dibuka program lama, misalnya `workspace.v1.sqlite`.
+
+| Versi server | `SYNC_PROTOCOL` | Perubahan |
+|---|---|---|
+| 1 | 1 | — |
+| 2 | 2 | `parentId` dan `position` pada page, dan isi berupa checklist serta blok lipat |

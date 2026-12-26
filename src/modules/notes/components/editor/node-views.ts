@@ -106,7 +106,9 @@ export const pageLinkView =
       const title = directory.title(id);
       render(
         title === undefined
-          ? html`<span class="missing">Catatan dihapus</span>`
+          ? html`<span class="missing">
+              ${directory.isLoaded ? "Catatan dihapus" : "Memuat…"}
+            </span>`
           : html`<a class="page-link" href="#/notes/${id}">${title}</a>`,
         dom,
       );

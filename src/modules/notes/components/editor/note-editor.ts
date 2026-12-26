@@ -13,7 +13,11 @@ import {
   PageLink,
 } from "../../services/document-schema";
 import type { NoteDirectory } from "../../services/note-directory";
+import type { EditorActions } from "./block-types";
+import { ANNOUNCEMENT, handleBlockShortcut } from "./blocks";
+import { enterDetails } from "./details";
 import { attachmentFileView, attachmentImageView, pageLinkView } from "./node-views";
+import { SlashMenu } from "./slash-menu";
 
 export interface NoteEditorOptions {
   /** Elemen kosong yang tidak pernah di-render ulang oleh lit-html. */
@@ -22,6 +26,7 @@ export interface NoteEditorOptions {
   content: RichTextNode;
   attachments: AttachmentService;
   directory: NoteDirectory;
+  actions: EditorActions;
   onChange: (content: RichTextNode) => void;
   /** Isi, pilihan, atau fokus berubah, sehingga toolbar perlu digambar ulang. */
   onTransaction: () => void;
@@ -32,12 +37,14 @@ export interface NoteEditorOptions {
 /** Editor Tiptap untuk satu catatan, beserta penyisipan lampirannya. */
 export class NoteEditor {
   readonly tiptap: Editor;
+  /** Hasil tindakan terakhir yang hanya terlihat, untuk dibacakan pembaca layar. */
+  announcement = "";
   readonly #options: NoteEditorOptions;
   readonly #urls: AttachmentUrls;
   readonly #extensions: Extensions;
 
   constructor(options: NoteEditorOptions) {
-    const { host, content, attachments, directory, onError } = options;
+    const { host, content, attachments, directory, actions, onError } = options;
     this.#options = options;
     this.#urls = new AttachmentUrls(attachments);
 
@@ -50,7 +57,17 @@ export class NoteEditor {
         addNodeView: () => attachmentFileView(attachments, onError),
       }),
       PageLink.extend({ addNodeView: () => pageLinkView(directory) }),
-      Placeholder.configure({ placeholder: "Tulis sesuatu…" }),
+      Placeholder.configure({
+        includeChildren: true,
+        showOnlyCurrent: false,
+        // CSS hanya menampilkannya di tingkat teratas dan di judul blok lipat.
+        placeholder: ({ editor, node, pos, hasAnchor }) => {
+          if (node.type.name === "detailsSummary") return "Judul blok lipat";
+          const isShown = hasAnchor || (pos === 0 && editor.isEmpty);
+          return isShown ? "Tulis sesuatu, atau ketik / untuk blok" : "";
+        },
+      }),
+      SlashMenu.configure({ actions }),
     ];
     this.#extensions = extensions;
     assertReadable(content, extensions);
@@ -67,6 +84,8 @@ export class NoteEditor {
           "aria-description": "Tekan Alt+F10 untuk berpindah ke bilah alat.",
         },
         handleKeyDown: (_, event) => {
+          if (enterDetails(this.tiptap, event)) return true;
+          if (handleBlockShortcut(this.tiptap, event)) return true;
           if (!event.altKey || event.key !== "F10") return false;
           options.onToolbarShortcut();
           return true;
@@ -82,7 +101,11 @@ export class NoteEditor {
       onUpdate: ({ editor }) => {
         options.onChange(editor.getJSON() as RichTextNode);
       },
-      onTransaction: options.onTransaction,
+      onTransaction: ({ transaction }) => {
+        const announcement: unknown = transaction.getMeta(ANNOUNCEMENT);
+        if (typeof announcement === "string") this.announcement = announcement;
+        options.onTransaction();
+      },
       onFocus: options.onTransaction,
       onBlur: options.onTransaction,
     });

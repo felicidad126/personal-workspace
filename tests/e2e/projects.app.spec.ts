@@ -163,7 +163,7 @@ test("halaman project menampilkan tugas dan catatannya", async ({ page }) => {
   expect(task?.projectId).toBe(project?.id);
 
   await page.getByRole("button", { name: "Masukkan catatan yang ada…" }).click();
-  await page.getByRole("button", { name: "Ukuran kamar" }).click();
+  await page.getByRole("dialog").getByRole("button", { name: "Ukuran kamar" }).click();
   const notes = page.getByRole("region", { name: "Catatan" });
   await expect(notes.getByRole("link")).toHaveText(["Ukuran kamar"]);
 
@@ -178,7 +178,7 @@ test("halaman project menampilkan tugas dan catatannya", async ({ page }) => {
   await expect(notes.getByRole("link")).toHaveText(["Warna dinding", "Ukuran kamar"]);
   await expectTasks(page, ["Beli cat"]);
 
-  await chooseFromMenu(page, "Tindakan untuk Warna dinding", "Keluarkan dari project");
+  await chooseFromMenu(notes, "Tindakan untuk Warna dinding", "Keluarkan dari project");
   await expect(notes.getByRole("link")).toHaveText(["Ukuran kamar"]);
 });
 

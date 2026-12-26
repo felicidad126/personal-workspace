@@ -1,5 +1,7 @@
 import { mergeAttributes, Node, type Extensions } from "@tiptap/core";
+import { Details, DetailsContent, DetailsSummary } from "@tiptap/extension-details";
 import { Link } from "@tiptap/extension-link";
+import { TaskItem, TaskList } from "@tiptap/extension-list";
 import { TableCell, TableHeader, TableKit } from "@tiptap/extension-table";
 import { StarterKit } from "@tiptap/starter-kit";
 import { isSafeLink, normalizeLink } from "../model/link";
@@ -92,8 +94,27 @@ export const baseExtensions = (): Extensions => [
     underline: false,
     link: false,
     dropcursor: { color: false, class: "drop-cursor" },
+    // Enter di akhir judul sudah membuat paragraf baru.
+    trailingNode: { notAfter: ["heading"] },
   }),
   SafeLink,
+  TaskList,
+  TaskItem.configure({
+    nested: true,
+    a11y: {
+      checkboxLabel: ({ firstChild }) =>
+        `Selesai: ${firstChild?.textContent.trim() || "butir kosong"}`,
+    },
+  }),
+  // Terbuka atau tertutupnya tidak disimpan: melipat blok bukan menyunting catatan.
+  Details.configure({
+    renderToggleButton: ({ element, isOpen, node: { firstChild } }) => {
+      element.ariaExpanded = String(isOpen);
+      element.ariaLabel = `Isi ${firstChild?.textContent.trim() || "blok lipat"}`;
+    },
+  }),
+  DetailsSummary,
+  DetailsContent,
   TableKit.configure({
     table: { renderWrapper: true },
     tableCell: false,

@@ -2,6 +2,7 @@ import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
 import { VitePWA } from "vite-plugin-pwa";
+import { SYNC_PROTOCOL } from "./src/modules/sync/model/protocol-version.ts";
 
 /** Sama dengan `--color-bg` tema terang di styles/tokens.css. */
 const BACKGROUND = "#f6f8f8";
@@ -65,6 +66,43 @@ function contentSecurityPolicy(isServer: boolean): Plugin {
   };
 }
 
+const PROTOCOL_SCRIPT = `sync-protocol-${SYNC_PROTOCOL}.js`;
+
+/**
+ * Bagian service worker untuk build server. Versi baru biasanya menunggu persetujuan, tetapi
+ * aplikasi yang protokolnya berbeda sudah ditolak server dan hanya dapat memuat ulang
+ * dirinya sendiri, yang tidak cukup untuk mengaktifkan versi baru. Jadi versi baru itu
+ * langsung aktif, lalu halamannya menyimpan tulisan yang tertunda dan memuat ulang.
+ */
+function syncProtocolWorker(): Plugin {
+  return {
+    name: "sync-protocol-worker",
+    apply: "build",
+    generateBundle() {
+      this.emitFile({
+        type: "asset",
+        fileName: PROTOCOL_SCRIPT,
+        source: `const PROTOCOL = "${SYNC_PROTOCOL}";
+const openStore = () => caches.open("sync-protocol");
+self.addEventListener("install", (event) => {
+  event.waitUntil(
+    openStore()
+      .then((store) => store.match("./sync-protocol"))
+      .then((known) => known?.text())
+      .then((active) => (active === PROTOCOL ? undefined : self.skipWaiting())),
+  );
+});
+self.addEventListener("activate", (event) => {
+  event.waitUntil(
+    openStore().then((store) => store.put("./sync-protocol", new Response(PROTOCOL))),
+  );
+});
+`,
+      });
+    },
+  };
+}
+
 export default defineConfig(({ mode }) => ({
   // Path relatif agar build dapat dipasang di subfolder static hosting mana pun.
   base: "./",
@@ -76,6 +114,7 @@ export default defineConfig(({ mode }) => ({
   },
   plugins: [
     contentSecurityPolicy(mode === "server"),
+    ...(mode === "server" ? [syncProtocolWorker()] : []),
     VitePWA({
       // Versi baru menunggu persetujuan pengguna; lihat infrastructure/pwa/app-service-worker.ts.
       registerType: "prompt",
@@ -86,6 +125,10 @@ export default defineConfig(({ mode }) => ({
         globPatterns: ["**/*.{js,css,html,svg,png,woff2}"],
         // Tab pada kunjungan pertama ikut dilayani, termasuk bagian yang dimuat belakangan.
         clientsClaim: true,
+        ...(mode === "server" && {
+          importScripts: [PROTOCOL_SCRIPT],
+          globIgnores: ["**/node_modules/**/*", PROTOCOL_SCRIPT],
+        }),
       },
       manifest: {
         name: "Personal Workspace",
