@@ -16,7 +16,7 @@ Ada dua cara memakainya, dengan aplikasi yang sama:
 ### Pindah dari Docmost
 
 1. Di Docmost, ekspor space atau halamannya sebagai **Markdown**, dengan **Include attachments** menyala. Untuk satu halaman, nyalakan juga **Include subpages**.
-2. Di sini, buka Catatan → menu “⋮” → **Impor Markdown, HTML, atau ZIP…**, lalu pilih ZIP itu tanpa membongkarnya.
+2. Di sini, buka Catatan → **Lainnya** → **Impor Markdown, HTML, atau ZIP…**, lalu pilih ZIP itu tanpa membongkarnya.
 
 Susunan halaman, tanggal, gambar, lampiran, checklist, blok lipat, dan tautan antar halaman ikut terbawa. Semuanya masuk ke satu halaman baru, jadi catatan yang sudah ada tidak berubah.
 
