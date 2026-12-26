@@ -1,6 +1,6 @@
 # IMPLEMENTATION_PLAN.md — Personal Workspace
 
-**Status:** Phase 0–7 selesai, kecuali uji di perangkat sungguhan (2.18, 6.14, dan 7.11)
+**Status:** Phase 0–7 selesai, kecuali uji di perangkat sungguhan (2.18, 6.14, dan 7.11). CLI ditambahkan setelahnya; lihat `ARCHITECTURE.md` §7.8
 **Estimasi total:** 35–52 hari kerja untuk satu developer (perkiraan, bukan komitmen)
 **Dokumen terkait:** `ARCHITECTURE.md`, `DATABASE_SCHEMA.md`
 

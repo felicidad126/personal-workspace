@@ -41,7 +41,7 @@ export default defineConfig({
   webServer: [
     {
       command:
-        "npx vite build && npx vite preview --port 4173 --strictPort --bypass-lock",
+        "npx vite build && npm run build:cli && npx vite preview --port 4173 --strictPort --bypass-lock",
       url: PREVIEW_URL,
       reuseExistingServer: false,
     },

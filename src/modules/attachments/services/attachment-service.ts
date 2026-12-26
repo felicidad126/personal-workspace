@@ -49,6 +49,10 @@ export class AttachmentService {
     }
   }
 
+  list(): Promise<Attachment[]> {
+    return this.#deps.attachments.list();
+  }
+
   get(id: ID): Promise<Attachment | undefined> {
     return this.#deps.attachments.get(id);
   }

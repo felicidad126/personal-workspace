@@ -10,6 +10,8 @@ const MODEL = "src/modules/settings/model/settings.ts";
 const CORE = "src/core/utilities/clock.ts";
 const INFRASTRUCTURE = "src/infrastructure/database/db.ts";
 
+const CLI = "cli/src/engine/engine.ts";
+
 const BOUNDARY_RULES = ["boundaries/dependencies", "no-restricted-imports"];
 
 async function boundaryViolations(filePath: string, source: string): Promise<number> {
@@ -42,6 +44,10 @@ describe("batas antar-layer", () => {
     [CORE, "@/shared/view"],
     [INFRASTRUCTURE, "@/modules/settings/services/settings-service"],
     [INFRASTRUCTURE, "@/modules/settings"],
+    [SERVICE, "../../../../cli/src/engine/engine"],
+    [CLI, "@/modules/tasks/components/task-row"],
+    [CLI, "lit-html"],
+    [CLI, "idb"],
   ])("%s tidak boleh mengimpor %s", async (filePath, source) => {
     expect(await boundaryViolations(filePath, source)).toBeGreaterThan(0);
   });
@@ -54,6 +60,8 @@ describe("batas antar-layer", () => {
     [SERVICE, "@/modules/settings"],
     [INFRASTRUCTURE, "@/modules/settings/model/settings"],
     [INFRASTRUCTURE, "idb"],
+    [CLI, "@/app/data-services"],
+    [CLI, "@/modules/databases/services/record-service"],
   ])("%s boleh mengimpor %s", async (filePath, source) => {
     expect(await boundaryViolations(filePath, source)).toBe(0);
   });

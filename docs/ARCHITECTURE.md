@@ -43,11 +43,12 @@ Aturan import, ditegakkan dengan `eslint-plugin-boundaries` dan `no-restricted-i
 | `infrastructure` | `core`, interface dari `modules/*/model` | `components`, `services` |
 | `core` | tidak ada | semua |
 | `app` | semua lewat API publik modul (composition root) | `services` dan `components` modul secara langsung |
+| `cli` | `app/data-services.ts`, `infrastructure`, `services` dan `model` modul mana pun | `components`; dan tidak ada kode di `src` yang boleh mengimpor `cli` |
 
 Konsekuensi penting:
 
 1. UI tidak pernah menyentuh IndexedDB. Jalurnya selalu komponen → service → repository.
-2. Service menerima repository lewat constructor (dependency injection manual). `app/bootstrap.ts`, `app/services.ts`, dan `app/module-routes.ts` adalah satu-satunya tempat implementasi konkret dirakit.
+2. Service menerima repository lewat constructor (dependency injection manual). `app/bootstrap.ts`, `app/services.ts`, `app/data-services.ts`, dan `app/module-routes.ts` adalah satu-satunya tempat implementasi konkret dirakit; di CLI, `cli/src/engine` dan `cli/src/targets`.
 3. Modul lain hanya diakses lewat `modules/<nama>/index.ts`. Import ke file dalam modul lain dilarang.
 
 ## 3. Struktur modul
@@ -371,6 +372,23 @@ Data pengguna hanya bisa keluar dari perangkat bila ada kode asing yang berjalan
 
 Batasan: data di IndexedDB dan file backup tidak dienkripsi. Siapa pun yang dapat membuka profil browsernya dapat membacanya.
 
+### 7.8 CLI
+
+`cli/` mengikuti pola CLI-Anything: perintah dan mode interaktif, `--json` di setiap perintah, dan `skills/cli-anything-personal-workspace/SKILL.md` untuk agen AI. Aturan bisnisnya tidak ditulis ulang; setiap perintah memanggil service yang sama dengan aplikasi.
+
+```text
+main ─> Session ─> Target ─┬─> FileTarget ─────> engine di Node, IndexedDB di memori ─> file ZIP
+          │                └─> BrowserTarget ──> engine di halaman aplikasi ──────────> IndexedDB aplikasi
+          └─> History (undo dan redo)
+```
+
+- **Engine** (`cli/src/engine`) menjalankan satu perintah dan mencatat setiap record yang ditulis koneksinya sendiri (`write-recorder.ts`). Perintah yang gagal di tengah dikembalikan seluruhnya, dan perubahan dari aplikasi yang sedang terbuka tidak pernah ikut tercatat.
+- **FileTarget** memulihkan file backup ke `fake-indexeddb`, lalu menulis backup baru lewat file sementara. File yang bukan tulisan CLI disalin dulu menjadi `<nama>.asli.zip`.
+- **BrowserTarget** membuka Chrome dengan profil sendiri dan menyuntikkan `dist-cli/engine.js` lewat Chrome DevTools Protocol. Engine bekerja seperti tab lain: perubahannya sampai ke jendela aplikasi lewat `BroadcastChannel`. Engine tidak pernah menaikkan versi database; bila versinya berbeda dari aplikasi, perintahnya ditolak.
+- **Undo** mengembalikan record satu per satu, dan ditolak bila salah satunya sudah diubah lagi. `rev`-nya tetap naik, sehingga aplikasi yang memegang isi lama mengenali perubahannya.
+
+Pilihan workspace, riwayat undo, dan profil Chrome berada di `~/.cli-anything-personal-workspace`, yang hanya dapat dibaca pemiliknya. Riwayat memuat isi record yang diubah. Selama jendela CLI terbuka, program lain milik pengguna yang sama dapat mengendalikannya lewat port debugging di `127.0.0.1`.
+
 ## 8. Editor
 
 - Tiptap v3, hanya extension berlisensi MIT.
@@ -534,5 +552,8 @@ TypeScript ditahan di 6.0 karena `typescript-eslint` 8 belum mendukung versi 7.
 | 56 | Garis fokus tombol dan link disembunyikan setelah sentuhan atau klik (2026-12-25) | Safari menampilkannya pada tombol yang difokuskan `dialog` walaupun dibuka dengan sentuhan; garisnya kembali begitu papan ketik dipakai |
 | 57 | Nama bagian di layar memakai bahasa Indonesia: Dasbor, Catatan, Tugas, Project, Database, Pengaturan (2026-12-25) | Teks lainnya sudah berbahasa Indonesia. Nama modul, alamat halaman, dan dokumen ini tetap memakai nama Inggrisnya |
 | 58 | Dasbor memakai satu kolom selebar halaman lain, dan menaut ke tugas terbuka di luar agenda (2026-12-25) | Judul tidak bergeser saat berpindah halaman, dan tugas tanpa tenggat tidak luput dari ringkasan |
+| 59 | CLI memakai service aplikasi lewat dua sasaran: file backup, dan aplikasi di Chrome milik CLI (2026-12-26) | Data hanya ada di browser, dan CSP melarang halaman menghubungi `localhost`. Jembatan lokal akan membuka celah di semua perangkat hanya untuk satu fitur, dan tidak berjalan di Safari |
+| 60 | Chrome milik CLI memakai profil terpisah (2026-12-26) | Chrome menolak port debugging pada profil sehari-hari. Datanya dipindahkan sekali dengan backup dan pulihkan |
+| 61 | Undo CLI menyimpan record yang berubah, bukan salinan seluruh workspace (2026-12-26) | Berlaku sama untuk kedua sasaran, tidak menyalin lampiran pada setiap perintah, dan dapat mengenali perubahan yang dibuat setelahnya |
 
 Perubahan berikutnya ditambahkan sebagai baris baru dengan tanggal; baris lama tidak dihapus.

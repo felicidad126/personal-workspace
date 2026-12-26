@@ -26,6 +26,33 @@ npm run preview    # menjalankan hasil build
 
 E2E membutuhkan browser Playwright: `npx playwright install` sekali saja.
 
+## Mengelola dari baris perintah
+
+CLI bergaya [CLI-Anything](https://github.com/HKUDS/CLI-Anything) untuk melihat, menambah, mengubah, dan menghapus isi workspace dari terminal atau lewat agen AI.
+
+```sh
+npm run build:cli
+npm link           # memasang perintah cli-anything-personal-workspace
+```
+
+Data aplikasi hanya ada di browser, jadi pilih dulu yang dikelola:
+
+- **Aplikasi di komputer.** `open` membuka jendela Chrome atau Edge khusus CLI, yang langsung ikut berubah saat perintah dijalankan. Isinya terpisah dari browser sehari-hari; pindahkan data lama sekali dengan backup lalu pulihkan di jendela itu.
+- **File backup**, misalnya dari ponsel. `use backup.zip` mengubah file itu tanpa membuka browser. Pulihkan filenya di aplikasi setelah selesai. **Pemulihan mengganti seluruh isi**, jadi jangan mengubah apa pun di aplikasi di antaranya.
+
+```sh
+cli-anything-personal-workspace open
+cli-anything-personal-workspace task add "Bayar listrik" --due besok --priority high
+cli-anything-personal-workspace task update "bayar listrik" --due +1w
+cli-anything-personal-workspace note update "Rapat" --append "- Keputusan: warna putih"
+cli-anything-personal-workspace task delete "bayar listrik"   # bertanya dulu
+cli-anything-personal-workspace undo
+```
+
+`help` menampilkan semua perintah, dan tanpa perintah CLI masuk ke mode interaktif. Tambahkan `--json` untuk keluaran yang dibaca program. Untuk agen AI, berikan [SKILL.md](skills/cli-anything-personal-workspace/SKILL.md); di Claude Code, salin foldernya ke `~/.claude/skills/`.
+
+`CHROME_PATH` menentukan letak browser bila tidak ditemukan sendiri, dan `CHROME_FLAGS` menambahkan opsinya.
+
 ## Memasang di hosting
 
 Isi `dist/` adalah file statis; hosting apa pun yang mendukung HTTPS dapat dipakai. Yang perlu diperhatikan:

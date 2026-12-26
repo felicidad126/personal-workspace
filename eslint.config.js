@@ -55,8 +55,17 @@ const NO_LIT = {
   message: "Rendering hanya boleh berada di components, shared, dan app.",
 };
 
+const NO_CLI = {
+  group: ["**/cli/src/**"],
+  message: "Aplikasi tidak boleh bergantung pada CLI.",
+};
+const NO_COMPONENTS = {
+  group: ["@/modules/*/components/**", "**/src/modules/*/components/**"],
+  message: "CLI memakai service, bukan tampilan.",
+};
+
 export default defineConfig(
-  globalIgnores(["dist", "test-results", "playwright-report"]),
+  globalIgnores(["dist", "dist-cli", "test-results", "playwright-report"]),
   js.configs.recommended,
   {
     files: ["**/*.ts"],
@@ -87,17 +96,26 @@ export default defineConfig(
         "error",
         { default: "disallow", policies: LAYER_POLICIES },
       ],
-      "no-restricted-imports": ["error", { patterns: [NO_IDB, NO_ZOD] }],
+      "no-restricted-imports": ["error", { patterns: [NO_IDB, NO_ZOD, NO_CLI] }],
+    },
+  },
+  {
+    files: ["cli/**/*.ts"],
+    rules: {
+      "no-restricted-imports": [
+        "error",
+        { patterns: [NO_IDB, NO_ZOD, NO_LIT, NO_COMPONENTS] },
+      ],
     },
   },
   {
     files: ["src/infrastructure/**/*.ts"],
-    rules: { "no-restricted-imports": ["error", { patterns: [NO_LIT, NO_ZOD] }] },
+    rules: { "no-restricted-imports": ["error", { patterns: [NO_LIT, NO_ZOD, NO_CLI] }] },
   },
   {
     files: ["src/core/**/*.ts", "src/modules/*/{model,services}/**/*.ts"],
     rules: {
-      "no-restricted-imports": ["error", { patterns: [NO_IDB, NO_LIT, NO_ZOD] }],
+      "no-restricted-imports": ["error", { patterns: [NO_IDB, NO_LIT, NO_ZOD, NO_CLI] }],
       "no-restricted-globals": ["error", "document", "window", "indexedDB"],
     },
   },

@@ -2,8 +2,11 @@ import { domainEventSchema, type DomainEvent, type EventBus } from "@/core/event
 
 const CHANNEL = "pw-events";
 
-/** Meneruskan domain event ke tab lain, dan menerbitkan event dari tab lain di tab ini. */
-export function connectTabs(events: EventBus<DomainEvent>): void {
+/**
+ * Meneruskan domain event ke tab lain, dan menerbitkan event dari tab lain di tab ini.
+ * Mengembalikan fungsi untuk memutusnya.
+ */
+export function connectTabs(events: EventBus<DomainEvent>): () => void {
   const channel = new BroadcastChannel(CHANNEL);
   let isRelaying = false;
 
@@ -18,4 +21,7 @@ export function connectTabs(events: EventBus<DomainEvent>): void {
     events.publish(event.data);
     isRelaying = false;
   });
+  return () => {
+    channel.close();
+  };
 }

@@ -2,15 +2,21 @@
   "name": "personal-workspace",
   "version": "1.0.0-rc.1",
   "private": true,
+  "homepage": "https://felicidad126.github.io/personal-workspace/",
   "type": "module",
   "engines": {
     "node": ">=22.12"
+  },
+  "bin": {
+    "cli-anything-personal-workspace": "dist-cli/main.js"
   },
   "scripts": {
     "dev": "vite",
     "build": "npm run typecheck && vite build",
     "preview": "vite preview",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p tests",
+    "build:cli": "vite build -c vite.cli.config.ts --mode engine && vite build -c vite.cli.config.ts",
+    "cli": "node dist-cli/main.js",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p cli && tsc --noEmit -p tests",
     "lint": "eslint . --max-warnings=0 && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",
