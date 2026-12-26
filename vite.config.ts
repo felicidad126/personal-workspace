@@ -7,9 +7,10 @@ import { VitePWA } from "vite-plugin-pwa";
 const BACKGROUND = "#f6f8f8";
 
 /**
- * Semua kode dan gaya berasal dari hasil build, dan halaman ini tidak pernah menghubungi
- * server. Jadi seandainya ada celah, isi catatan tidak dapat menjalankan skrip atau mengirim
- * data keluar. Lihat docs/ARCHITECTURE.md §7.7.
+ * Semua kode dan gaya berasal dari hasil build, dan halaman ini tidak dapat menghubungi
+ * siapa pun kecuali server yang menyajikannya, bila dibangun untuk itu. Jadi seandainya ada
+ * celah, isi catatan tidak dapat menjalankan skrip atau mengirim data keluar.
+ * Lihat docs/ARCHITECTURE.md §7.7.
  */
 const CONTENT_SECURITY_POLICY = {
   "default-src": "'none'",
@@ -24,8 +25,14 @@ const CONTENT_SECURITY_POLICY = {
   "form-action": "'none'",
 };
 
+/** Aplikasi yang disajikan `server/` menyimpan datanya di sana juga. */
+const SERVER_DESCRIPTION =
+  "Catatan, tugas, project, dan database pribadi yang tersimpan di server sendiri.";
+const DEVICE_DESCRIPTION =
+  "Catatan, tugas, project, dan database pribadi yang tersimpan di perangkat ini.";
+
 /** Dev server menyisipkan skrip dan gaya sendiri, jadi kebijakannya hanya untuk build. */
-function contentSecurityPolicy(): Plugin {
+function contentSecurityPolicy(isServer: boolean): Plugin {
   return {
     name: "content-security-policy",
     apply: "build",
@@ -36,31 +43,39 @@ function contentSecurityPolicy(): Plugin {
           ([, code = ""]) =>
             `'sha256-${createHash("sha256").update(code).digest("base64")}'`,
         );
-        const content = Object.entries(CONTENT_SECURITY_POLICY)
+        const policy = {
+          ...CONTENT_SECURITY_POLICY,
+          // Hanya server yang menyajikan halaman ini.
+          ...(isServer && { "connect-src": "'self'" }),
+        };
+        const content = Object.entries(policy)
           .map(([name, value]) =>
             [name, value, ...(name === "script-src" ? inline : [])].join(" "),
           )
           .join("; ");
         // Berlaku hanya untuk isi sesudahnya, jadi harus mendahului semua skrip.
-        return html.replace(
-          '<meta charset="UTF-8" />',
-          `$&\n    <meta http-equiv="Content-Security-Policy" content="${content}" />`,
-        );
+        return html
+          .replace(DEVICE_DESCRIPTION, isServer ? SERVER_DESCRIPTION : "$&")
+          .replace(
+            '<meta charset="UTF-8" />',
+            `$&\n    <meta http-equiv="Content-Security-Policy" content="${content}" />`,
+          );
       },
     },
   };
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   // Path relatif agar build dapat dipasang di subfolder static hosting mana pun.
   base: "./",
+  build: { outDir: mode === "server" ? "dist-server/app" : "dist" },
   // FlexSearch memakai `import.meta`, yang tidak ada di format bawaan worker.
   worker: { format: "es" },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   plugins: [
-    contentSecurityPolicy(),
+    contentSecurityPolicy(mode === "server"),
     VitePWA({
       // Versi baru menunggu persetujuan pengguna; lihat infrastructure/pwa/app-service-worker.ts.
       registerType: "prompt",
@@ -75,8 +90,7 @@ export default defineConfig({
       manifest: {
         name: "Personal Workspace",
         short_name: "Workspace",
-        description:
-          "Catatan, tugas, project, dan database pribadi yang tersimpan di perangkat ini.",
+        description: mode === "server" ? SERVER_DESCRIPTION : DEVICE_DESCRIPTION,
         lang: "id",
         display: "standalone",
         theme_color: BACKGROUND,
@@ -95,4 +109,4 @@ export default defineConfig({
       },
     }),
   ],
-});
+}));

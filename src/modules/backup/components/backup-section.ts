@@ -11,7 +11,8 @@ import { restoreFromFile } from "./restore-dialog";
 
 export interface BackupSectionDeps<Days extends number> {
   backup: BackupService;
-  reminder: {
+  /** Tidak ada bila server sudah membuat backup sendiri. */
+  reminder?: {
     value: Days;
     options: readonly Days[];
     onChange: (days: Days) => void;
@@ -22,7 +23,7 @@ export interface BackupSectionDeps<Days extends number> {
 }
 
 interface SectionState<Days> {
-  reminderDays: Days;
+  reminderDays: Days | undefined;
   createResult: string;
   isChecking: boolean;
   report: IntegrityReport | undefined;
@@ -39,7 +40,7 @@ export function mountBackupSection<Days extends number>(
   { backup, reminder, onRestored, onError }: BackupSectionDeps<Days>,
 ): Unmount {
   const store = createStore<SectionState<Days>>({
-    reminderDays: reminder.value,
+    reminderDays: reminder?.value,
     createResult: "",
     isChecking: false,
     report: undefined,
@@ -148,18 +149,30 @@ export function mountBackupSection<Days extends number>(
         pengaturan. Simpan di luar perangkat ini. File itu tidak dienkripsi, jadi siapa
         pun yang memilikinya dapat membaca isinya.
       </p>
+      ${
+        backup.isShared
+          ? html`<p>
+              Server sudah membuat backup sendiri setiap hari. File dari sini berguna
+              sebagai salinan di luar server, untuk berjaga-jaga bila server itu rusak.
+            </p>`
+          : nothing
+      }
       ${createField(state)}
-      ${selectField({
-        label: "Ingatkan untuk membuat backup",
-        options: reminder.options.map(reminderOption),
-        value: String(state.reminderDays),
-        onChange: (value) => {
-          const days = reminder.options.find((option) => String(option) === value);
-          if (days === undefined) return;
-          store.set({ reminderDays: days });
-          reminder.onChange(days);
-        },
-      })}
+      ${
+        reminder
+          ? selectField({
+              label: "Ingatkan untuk membuat backup",
+              options: reminder.options.map(reminderOption),
+              value: String(state.reminderDays),
+              onChange: (value) => {
+                const days = reminder.options.find((option) => String(option) === value);
+                if (days === undefined) return;
+                store.set({ reminderDays: days });
+                reminder.onChange(days);
+              },
+            })
+          : nothing
+      }
       ${integrityField(state)}
       <input
         type="file"

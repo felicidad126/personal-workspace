@@ -100,6 +100,17 @@ const append = (content: RichTextNode, text: string): RichTextNode => ({
   ],
 });
 
+/** Mengubah paragraf pertama, yang juga diubah tab lain. */
+const extend = (content: RichTextNode, text: string): RichTextNode => {
+  const [first, ...rest] = content.content ?? [];
+  const words = first ? plainTextOf(first) : "";
+  return {
+    ...content,
+    content: [...(append(EMPTY, words + text).content ?? []), ...rest],
+  };
+};
+const EMPTY: RichTextNode = { type: "doc", content: [] };
+
 const pause = () => new Promise((resolve) => setTimeout(resolve, 0));
 
 describe("dua tab yang menyimpan bersamaan", () => {
@@ -127,9 +138,10 @@ describe("dua tab yang menyimpan bersamaan", () => {
       for (let step = 0; step < 60; step += 1) {
         const tab = random.pick(tabs);
         const session = await sessionOf(tab);
-        const word = `kata${step}`;
+        const word = `kata${step}.`;
         typed.push(word);
-        session.edit({ content: append(session.state.page.content, word) });
+        const change = random.next(3) === 0 ? extend : append;
+        session.edit({ content: change(session.state.page.content, word) });
         const saving =
           random.next(3) > 0 ? session.flush().catch(() => undefined) : undefined;
         if (random.next(2) === 0) await saving;

@@ -20,7 +20,9 @@ Prinsip utama:
 -   **Offline-capable:** fitur inti tetap dapat digunakan setelah
     aplikasi dan asetnya berhasil di-cache.
 -   **No account / no cloud:** MVP tidak memerlukan autentikasi,
-    backend, atau cloud sync.
+    backend, atau cloud sync. Setelah MVP, server milik pengguna
+    sendiri dapat dipakai untuk menyamakan data antar-perangkat
+    (`ARCHITECTURE.md` §7.9).
 -   **Modular monolith:** satu aplikasi dan satu deployment, tetapi kode
     dipisahkan berdasarkan domain.
 -   **Data integrity first:** perubahan data, backup, restore, dan

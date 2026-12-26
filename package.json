@@ -5,7 +5,7 @@
   "homepage": "https://felicidad126.github.io/personal-workspace/",
   "type": "module",
   "engines": {
-    "node": ">=22.12"
+    "node": ">=22.13"
   },
   "bin": {
     "cli-anything-personal-workspace": "dist-cli/main.js"
@@ -16,7 +16,9 @@
     "preview": "vite preview",
     "build:cli": "vite build -c vite.cli.config.ts --mode engine && vite build -c vite.cli.config.ts",
     "cli": "node dist-cli/main.js",
-    "typecheck": "tsc --noEmit && tsc --noEmit -p cli && tsc --noEmit -p tests",
+    "build:server": "vite build --mode server && vite build -c vite.server.config.ts",
+    "server": "node --disable-warning=ExperimentalWarning dist-server/main.js",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p cli && tsc --noEmit -p server && tsc --noEmit -p tests",
     "lint": "eslint . --max-warnings=0 && prettier --check .",
     "format": "prettier --write .",
     "test": "vitest run",

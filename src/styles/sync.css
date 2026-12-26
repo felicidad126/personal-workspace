@@ -1,0 +1,36 @@
+@layer components {
+  .sign-in {
+    display: grid;
+    gap: var(--space-4);
+
+    label {
+      font-weight: 600;
+    }
+  }
+
+  .password-row {
+    display: flex;
+    gap: var(--space-2);
+
+    .input {
+      flex: 1;
+      /* Lebar bawaan kolom teks tidak boleh melebarkan halaman ponsel. */
+      inline-size: 100%;
+    }
+  }
+
+  .checkbox {
+    display: flex;
+    align-items: center;
+    gap: var(--space-2);
+    min-block-size: 2.75rem;
+    cursor: pointer;
+
+    input {
+      flex: none;
+      inline-size: 1.25rem;
+      block-size: 1.25rem;
+      margin: 0;
+    }
+  }
+}

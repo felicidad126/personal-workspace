@@ -19,12 +19,29 @@ import { IdbWorkspaceRepository } from "@/infrastructure/database/repositories/w
 import { IdbTransactionRunner } from "@/infrastructure/database/transaction";
 import { IdbAttachmentStore } from "@/infrastructure/storage/idb-attachment-store";
 import { AttachmentService } from "@/modules/attachments";
+import type { AttachmentStore } from "@/modules/attachments/model/attachment-store";
 import { createDatabaseServices } from "@/modules/databases";
 import { NoteService } from "@/modules/notes";
 import { ProjectService } from "@/modules/projects";
 import { SettingsService, WorkspaceService } from "@/modules/settings";
+import type { Workspace } from "@/modules/settings/model/workspace";
 import { TaskService } from "@/modules/tasks";
 import { createSearchSources } from "./search-sources";
+
+export interface DataOptions {
+  /** Tempat isi lampiran, bila bukan hanya di database ini. */
+  attachmentStore?: AttachmentStore;
+  /** Harus selesai sebelum lampiran tanpa rujukan boleh dihapus. */
+  beforeCleanup?: () => Promise<void>;
+}
+
+/** Workspace di database ini, yang dibuat bila belum ada. */
+export const openWorkspace = (db: Database): Promise<Workspace> =>
+  new WorkspaceService(
+    new IdbTransactionRunner(db),
+    new IdbWorkspaceRepository(db),
+    new IdbKeyValueRepository(db, "metadata"),
+  ).ensureDefault();
 
 /**
  * Merakit service yang hanya membutuhkan database. Dipisahkan dari `createServices` karena
@@ -34,14 +51,11 @@ export async function createDataServices(
   db: Database,
   events: EventBus<DomainEvent>,
   onError: (error: unknown) => void,
+  { attachmentStore = new IdbAttachmentStore(db), beforeCleanup }: DataOptions = {},
 ) {
   const transactions = new IdbTransactionRunner(db);
   const metadata = new IdbKeyValueRepository(db, "metadata");
-  const workspace = await new WorkspaceService(
-    transactions,
-    new IdbWorkspaceRepository(db),
-    metadata,
-  ).ensureDefault();
+  const workspace = await openWorkspace(db);
 
   const options = { onInvalidRecord: onError };
   const attachmentRecords = new IdbEntityRepository(db, "attachments", options);
@@ -82,8 +96,9 @@ export async function createDataServices(
     attachments: new AttachmentService({
       workspaceId: workspace.id,
       attachments: attachmentRecords,
-      store: new IdbAttachmentStore(db),
+      store: attachmentStore,
       references: notes,
+      ...(beforeCleanup && { beforeCleanup }),
     }),
     settings: new SettingsService(new IdbKeyValueRepository(db, "settings")),
     searchSources: createSearchSources({

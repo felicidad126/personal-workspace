@@ -19,6 +19,7 @@ import {
   type TaskUiDeps,
 } from "@/modules/tasks";
 import { mountSearchPage } from "@/modules/search";
+import type { Unmount } from "@/shared/view";
 import type { BackupUi } from "./backup";
 import type { Route } from "./router";
 import type { Services } from "./services";
@@ -30,6 +31,7 @@ interface PageContext {
   backupUi: BackupUi;
   setTitle: (title: string) => void;
   notify: (message: string) => void;
+  mountSync: ((root: HTMLElement) => Unmount) | undefined;
   onError: (error: unknown) => void;
 }
 
@@ -46,7 +48,7 @@ const openDatabase = (id: ID) => {
 /** Halaman semua modul, beserta sambungan antar modul yang tidak saling mengenal. */
 export function createModuleRoutes(
   services: Services,
-  { taskUi, backupUi, setTitle, notify, onError }: PageContext,
+  { taskUi, backupUi, setTitle, notify, mountSync, onError }: PageContext,
 ): Route[] {
   const { events, notes, sessions, projects, attachments } = services;
   const { settings, storage } = services;
@@ -167,6 +169,7 @@ export function createModuleRoutes(
           backup: services.backup,
           onRestored: backupUi.onRestored,
           onReminderChange: backupUi.refreshReminder,
+          ...(mountSync && { mountSync }),
           app: {
             install: services.install,
             offline: services.serviceWorker,

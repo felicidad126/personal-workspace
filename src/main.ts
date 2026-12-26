@@ -11,6 +11,7 @@ import "./styles/editor.css";
 import "./styles/dashboard.css";
 import "./styles/backup.css";
 import "./styles/settings.css";
+import "./styles/sync.css";
 import { bootstrap } from "./app/bootstrap";
 
 const root = document.querySelector<HTMLElement>("#app");

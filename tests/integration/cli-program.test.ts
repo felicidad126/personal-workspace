@@ -13,7 +13,8 @@ import { join } from "node:path";
 import { beforeAll, describe, expect, it as base, vi } from "vitest";
 import { version } from "../../package.json";
 import { IdbBackupStorage } from "@/infrastructure/backup/idb-backup-storage";
-import { openTestDatabase } from "./support";
+import { PASSWORD, signedIn, startServer, type TestServer } from "./server-support";
+import { newTask, openTestDatabase } from "./support";
 
 /** Program yang sebenarnya, dijalankan sebagai proses terpisah pada file sungguhan. */
 
@@ -82,7 +83,13 @@ class Sandbox {
   };
 }
 
-const it = base.extend<{ sandbox: Sandbox }>({
+const it = base.extend<{ sandbox: Sandbox; server: TestServer }>({
+  // eslint-disable-next-line no-empty-pattern -- bentuk yang diwajibkan Vitest
+  server: async ({}, use) => {
+    const cleanups: (() => Promise<void>)[] = [];
+    await use(await startServer({ onCleanup: (cleanup) => cleanups.push(cleanup) }));
+    for (const cleanup of cleanups.reverse()) await cleanup();
+  },
   // eslint-disable-next-line no-empty-pattern -- bentuk yang diwajibkan Vitest
   sandbox: async ({}, use) => {
     const folder = await mkdtemp(join(tmpdir(), "cli-"));
@@ -302,6 +309,124 @@ describe.concurrent("program", () => {
     await cli(["note", "add", "--content-file", "-"], "# Dari pipa\n\nIsi — é\n");
     expect(await json("note", "get", "dari pipa")).toMatchObject({
       data: { content: "# Dari pipa\n\nIsi — é\n" },
+    });
+  });
+
+  describe("server", () => {
+    const login = `${PASSWORD}\n`;
+
+    it("masuk sekali, lalu mengelola data yang sama dengan perangkat lain", async ({
+      sandbox,
+      server,
+    }) => {
+      const { cli, json, pathOf } = sandbox;
+      expect(await cli(["info", "--server", server.url])).toMatchObject({ code: 1 });
+      expect(await cli(["connect", server.url])).toMatchObject({ code: 1 });
+      const wrong = await cli(["connect", server.url, "--password", "-"], "salah\n");
+      expect(wrong.stderr).toContain("Kata sandi salah");
+      const connected = await cli(["connect", server.url, "--password", "-"], login);
+      expect(connected.code).toBe(0);
+      const file = await stat(pathOf("home/logins.json"));
+      if (process.platform !== "win32") expect(file.mode & 0o077).toBe(0);
+
+      // Perangkat lain menulis tugas, lalu melihat perubahan dari CLI.
+      const phone = signedIn(server);
+      const id = crypto.randomUUID();
+      const task = {
+        ...newTask({ title: "Dari ponsel" }),
+        id,
+        createdAt: 1,
+        updatedAt: 1,
+        rev: 1,
+      };
+      await phone.push([{ store: "tasks", key: id, base: 0, row: task }]);
+      expect(await json("task", "done", "dari ponsel")).toMatchObject({
+        ok: true,
+        changes: [{ action: "updated", id }],
+      });
+      await json("note", "add", "Dari agen", "--content", "isi");
+      const { changes } = await phone.pull();
+      expect(changes.map(({ row }) => row)).toMatchObject([
+        { title: "Dari ponsel", status: "done" },
+        { title: "Dari agen" },
+      ]);
+      expect(await json("status")).toMatchObject({
+        data: { type: "server", url: server.url, undoable: 2 },
+      });
+      expect(await json("settings", "get")).toMatchObject({ error: { code: "usage" } });
+      expect(await json("check")).toMatchObject({ data: { issues: {} } });
+    });
+
+    it("mengurungkan penghapusan, tetapi tidak menimpa perubahan perangkat lain", async ({
+      sandbox,
+      server,
+    }) => {
+      const { cli, json } = sandbox;
+      await cli(["connect", server.url, "--password", "-"], login);
+      await json("note", "add", "Penting", "--content", "isi");
+      await json("task", "add", "Terkait", "--note", "Penting");
+      await json("note", "delete", "Penting", "--yes");
+      expect(await json("note", "list")).toMatchObject({ data: [] });
+      expect(await json("undo")).toMatchObject({ ok: true });
+      expect(await json("task", "get", "Terkait")).toMatchObject({
+        data: { note: "Penting" },
+      });
+
+      await json("task", "update", "Terkait", "--priority", "high");
+      const phone = signedIn(server);
+      const { changes } = await phone.pull();
+      const task = changes.find(({ store }) => store === "tasks");
+      const row = { ...task?.row, title: "Diubah di ponsel" };
+      const base = task?.seq ?? 0;
+      await phone.push([{ store: "tasks", key: task?.key ?? "", base, row }]);
+      expect(await json("undo")).toMatchObject({ error: { code: "conflict" } });
+      expect(await json("task", "list")).toMatchObject({
+        data: [{ title: "Diubah di ponsel" }],
+      });
+    });
+
+    it("mengunduh backup, dan meminta masuk lagi setelah keluar", async ({
+      sandbox,
+      server,
+    }) => {
+      const { cli, json, openInApp } = sandbox;
+      await cli(["connect", server.url, "--password", "-"], login);
+      await json("task", "add", "Dicadangkan");
+      expect(await json("backup", "salinan.zip")).toMatchObject({ ok: true });
+      expect((await openInApp("salinan.zip")).manifest.counts.tasks).toBe(1);
+
+      expect(await json("disconnect")).toMatchObject({ ok: true });
+      expect(await json("task", "list")).toMatchObject({ error: { code: "server" } });
+      await cli(["connect", server.url, "--password", "-"], login);
+      await server.close();
+      const { error } = await json("task", "add", "Tidak sampai");
+      expect(error.code).toBe("server");
+    });
+
+    it("tidak kehilangan perubahan dari beberapa CLI dan perangkat bersamaan", async ({
+      sandbox,
+      server,
+    }) => {
+      const { cli, json } = sandbox;
+      await cli(["connect", server.url, "--password", "-"], login);
+      const phone = signedIn(server);
+      const names = ["satu", "dua", "tiga"];
+      await Promise.all([
+        ...names.map((name) => json("task", "add", `CLI ${name}`)),
+        ...names.map((name) => {
+          const id = crypto.randomUUID();
+          const row = {
+            ...newTask({ title: name }),
+            id,
+            createdAt: 1,
+            updatedAt: 1,
+            rev: 1,
+          };
+          return phone.push([{ store: "tasks", key: id, base: 0, row }]);
+        }),
+      ]);
+      const { data } = await json("task", "list");
+      expect(data).toHaveLength(6);
     });
   });
 

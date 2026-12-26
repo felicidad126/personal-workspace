@@ -35,8 +35,9 @@ export function createBackupUi(
   };
 
   const refreshReminder = () => {
-    // Izin penyimpanan menentukan seberapa sering pengguna diingatkan.
-    if (!storage.status) return;
+    // Izin penyimpanan menentukan seberapa sering pengguna diingatkan. Server membuat
+    // backup sendiri setiap hari.
+    if (!storage.status || backup.isShared) return;
     backup
       .isReminderDue(settings.current.backupReminderDays, storage.status.persisted)
       .then((result) => {

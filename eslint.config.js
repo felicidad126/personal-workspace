@@ -56,16 +56,16 @@ const NO_LIT = {
 };
 
 const NO_CLI = {
-  group: ["**/cli/src/**"],
-  message: "Aplikasi tidak boleh bergantung pada CLI.",
+  group: ["**/cli/src/**", "**/server/src/**"],
+  message: "Aplikasi tidak boleh bergantung pada CLI maupun server.",
 };
 const NO_COMPONENTS = {
   group: ["@/modules/*/components/**", "**/src/modules/*/components/**"],
-  message: "CLI memakai service, bukan tampilan.",
+  message: "CLI dan server memakai service, bukan tampilan.",
 };
 
 export default defineConfig(
-  globalIgnores(["dist", "dist-cli", "test-results", "playwright-report"]),
+  globalIgnores(["dist", "dist-cli", "dist-server", "test-results", "playwright-report"]),
   js.configs.recommended,
   {
     files: ["**/*.ts"],
@@ -100,7 +100,7 @@ export default defineConfig(
     },
   },
   {
-    files: ["cli/**/*.ts"],
+    files: ["cli/**/*.ts", "server/**/*.ts"],
     rules: {
       "no-restricted-imports": [
         "error",

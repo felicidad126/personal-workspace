@@ -10,7 +10,7 @@ describe("describeError", () => {
     ["QuotaError", new errors.QuotaError("x"), "Kosongkan ruang"],
     ["SchemaVersionError", new errors.SchemaVersionError("x"), "versi aplikasi"],
     ["PersistenceError", new errors.PersistenceError("x"), "gagal diakses"],
-    ["StaleWriteError", new errors.StaleWriteError("pages", "a", 1, 2), "di tab lain"],
+    ["StaleWriteError", new errors.StaleWriteError("pages", "a", 1, 2), "di tempat lain"],
     ["NotFoundError", new errors.NotFoundError("pages", "a"), "tidak ditemukan"],
     ["ValidationError", new errors.ValidationError("x"), "tidak sesuai format"],
     ["BackupTooLargeError", new errors.BackupTooLargeError("x"), "terlalu besar"],
@@ -35,6 +35,19 @@ describe("describeError", () => {
       expect(message).not.toContain("detail teknis");
     },
   );
+
+  it.each([
+    "offline",
+    "signed-out",
+    "wrong-password",
+    "too-many-attempts",
+    "outdated",
+    "failed",
+  ] as const)("menjelaskan kegagalan sinkronisasi karena %s", (problem) => {
+    const message = describeError(new errors.SyncError(problem, "detail teknis"));
+    expect(message).toMatch(/\. .+\.$/);
+    expect(message).not.toContain("detail teknis");
+  });
 
   it("tidak membocorkan detail teknis atau ID", () => {
     const secret = "7d1c-rahasia";
@@ -65,6 +78,7 @@ describe("describeError", () => {
       "FileRejectedError",
       "ImportError",
       "BackupTooLargeError",
+      "SyncError",
     ]);
     const known = Object.keys(errors).filter((name) => name !== "AppError");
     expect(known.filter((name) => !described.has(name))).toEqual([]);

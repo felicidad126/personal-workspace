@@ -1,6 +1,6 @@
 # ARCHITECTURE.md — Personal Workspace
 
-**Status:** Phase 0–7 terimplementasi (1.0.0-rc.1)
+**Status:** Phase 0–7 terimplementasi (1.0.0-rc.1), ditambah server opsional
 **Sumber:** `personal-workspace-planning.md` revisi 1
 **Dokumen terkait:** `DATABASE_SCHEMA.md`, `IMPLEMENTATION_PLAN.md`
 
@@ -10,9 +10,9 @@ Dokumen ini menetapkan keputusan arsitektur, dependency, batas antar-layer, dan 
 
 ## 1. Ringkasan
 
-Personal Workspace adalah aplikasi web statis yang berjalan sepenuhnya di browser:
+Personal Workspace adalah aplikasi web statis yang berjalan sepenuhnya di browser, dengan server opsional yang menyamakan data antar-perangkat:
 
-- **Local-first:** IndexedDB adalah sumber data utama. Tidak ada backend, akun, atau sync.
+- **Local-first:** aplikasi selalu membaca dan menulis IndexedDB. Tanpa server, tidak ada akun dan tidak ada data yang keluar dari perangkat. Dengan server (§7.9), perubahan yang sama dikirim di latar belakang.
 - **Modular monolith:** satu bundle, satu deployment, kode dipisah per domain.
 - **Offline-capable:** PWA dengan app shell yang di-precache.
 - **Data integrity first:** semua write tervalidasi, transaksional, dan terlindung dari stale write.
@@ -43,6 +43,7 @@ Aturan import, ditegakkan dengan `eslint-plugin-boundaries` dan `no-restricted-i
 | `infrastructure` | `core`, interface dari `modules/*/model` | `components`, `services` |
 | `core` | tidak ada | semua |
 | `app` | semua lewat API publik modul (composition root) | `services` dan `components` modul secara langsung |
+| `server` | `core`, `infrastructure/backup`, `model` modul mana pun | `components`, `services`, `app`; dan tidak ada kode di `src` yang boleh mengimpor `server` |
 | `cli` | `app/data-services.ts`, `infrastructure`, `services` dan `model` modul mana pun | `components`; dan tidak ada kode di `src` yang boleh mengimpor `cli` |
 
 Konsekuensi penting:
@@ -367,7 +368,7 @@ Data pengguna hanya bisa keluar dari perangkat bila ada kode asing yang berjalan
 
 - **Isi dari luar diperiksa di pintu masuk.** HTML, Markdown, tempelan, dan backup hanya diambil bagian yang dikenal skema (§8). Tautan dibatasi ke `http`, `https`, dan `mailto`, dan diperiksa lagi saat dirender dan diekspor.
 - **Ukuran dan rentang dibatasi:** ukuran file, total data backup, isi ZIP yang mengembang melebihi ukuran yang tercatat, tanggal, dan `colspan`/`rowspan`, sehingga satu file cacat tidak membekukan aplikasi atau membuatnya tidak dapat dibuka lagi.
-- **Content Security Policy** disisipkan `vite.config.ts` ke `index.html` saat build. Dasarnya `default-src 'none'`: skrip hanya dari origin sendiri, tanpa `eval`, dan tidak ada request ke origin lain. Dev server tidak memakainya karena HMR membutuhkan skrip inline. E2E gagal bila ada pelanggaran.
+- **Content Security Policy** disisipkan `vite.config.ts` ke `index.html` saat build. Dasarnya `default-src 'none'`: skrip hanya dari origin sendiri, tanpa `eval`, dan tidak ada request ke origin lain. Hanya build untuk server yang mengizinkan `connect-src 'self'`. Dev server tidak memakainya karena HMR membutuhkan skrip inline. E2E gagal bila ada pelanggaran.
 - **Yang bergantung pada hosting:** `frame-ancestors`, `nosniff`, dan origin tersendiri; lihat `README.md`. Aplikasi lain di origin yang sama dapat membaca seluruh IndexedDB, dan itu tidak dapat dicegah dari dalam aplikasi.
 
 Batasan: data di IndexedDB dan file backup tidak dienkripsi. Siapa pun yang dapat membuka profil browsernya dapat membacanya.
@@ -378,16 +379,45 @@ Batasan: data di IndexedDB dan file backup tidak dienkripsi. Siapa pun yang dapa
 
 ```text
 main ─> Session ─> Target ─┬─> FileTarget ─────> engine di Node, IndexedDB di memori ─> file ZIP
+          │                ├─> ServerTarget ───> engine di Node, IndexedDB di memori ─> server (§7.9)
           │                └─> BrowserTarget ──> engine di halaman aplikasi ──────────> IndexedDB aplikasi
           └─> History (undo dan redo)
 ```
 
 - **Engine** (`cli/src/engine`) menjalankan satu perintah dan mencatat setiap record yang ditulis koneksinya sendiri (`write-recorder.ts`). Perintah yang gagal di tengah dikembalikan seluruhnya, dan perubahan dari aplikasi yang sedang terbuka tidak pernah ikut tercatat.
 - **FileTarget** memulihkan file backup ke `fake-indexeddb`, lalu menulis backup baru lewat file sementara. File yang bukan tulisan CLI disalin dulu menjadi `<nama>.asli.zip`.
+- **ServerTarget** mengunduh data server ke `fake-indexeddb`, lalu mengirim perubahan perintah itu dalam satu permintaan atomik. Bila ditolak karena ada perubahan lain, perintahnya diulang atas data terbaru.
 - **BrowserTarget** membuka Chrome dengan profil sendiri dan menyuntikkan `dist-cli/engine.js` lewat Chrome DevTools Protocol. Engine bekerja seperti tab lain: perubahannya sampai ke jendela aplikasi lewat `BroadcastChannel`. Engine tidak pernah menaikkan versi database; bila versinya berbeda dari aplikasi, perintahnya ditolak.
 - **Undo** mengembalikan record satu per satu, dan ditolak bila salah satunya sudah diubah lagi. `rev`-nya tetap naik, sehingga aplikasi yang memegang isi lama mengenali perubahannya.
 
-Pilihan workspace, riwayat undo, dan profil Chrome berada di `~/.cli-anything-personal-workspace`, yang hanya dapat dibaca pemiliknya. Riwayat memuat isi record yang diubah. Selama jendela CLI terbuka, program lain milik pengguna yang sama dapat mengendalikannya lewat port debugging di `127.0.0.1`.
+Pilihan workspace, riwayat undo, sesi masuk ke server, dan profil Chrome berada di `~/.cli-anything-personal-workspace`, yang hanya dapat dibaca pemiliknya. Riwayat memuat isi record yang diubah. Selama jendela CLI terbuka, program lain milik pengguna yang sama dapat mengendalikannya lewat port debugging di `127.0.0.1`.
+
+### 7.9 Server dan sinkronisasi
+
+`npm run build:server` membangun aplikasi dengan `--mode server` beserta program `server/`. Build untuk hosting statis tidak memuat satu pun kode ini.
+
+```text
+service ─> repository ─> IndexedDB ─> observe-writes ─> LocalChanges ─┐
+                             ^                                        v
+                             └── apply-changes <── reconcile <── WorkspaceSync <──HTTP──> server ─> SQLite
+```
+
+- **Server** (`server/src`) adalah `node:http` dan `node:sqlite` tanpa dependency lain. Ia tidak mengenal aturan bisnis; ia menyimpan versi terakhir setiap record, dan memvalidasinya dengan skema yang sama dengan backup.
+- **Urutan perubahan.** Satu nomor, `seq`, naik setiap kali record mana pun berubah. Perangkat meminta semua yang lebih baru dari `cursor` miliknya. Record yang dihapus tetap tercatat sebagai baris kosong.
+- **Mengirim.** Setiap perubahan menyebut `seq` versi yang diubahnya. Server menolaknya bila sudah ada versi lain dan membalas dengan versi itu, jadi tidak ada yang tertimpa diam-diam. Perubahan yang sudah tersimpan tetapi jawabannya hilang dikenali dari perangkat pengirimnya.
+- **Menggabungkan** (`reconcile.ts`). Perangkat menyimpan versi terakhir yang sama-sama diketahui (`base`), lalu menggabungkan tiga versi: per field untuk record biasa, dan per baris untuk isi catatan. Bila bagian yang sama diubah di dua tempat, catatan disimpan dalam dua versi, dan field lain memakai versi yang lebih baru. Suntingan mengalahkan penghapusan.
+- **Tidak mengganggu yang sedang mengetik.** Perubahan yang datang masuk ke editor sebagai potongan kecil tanpa memindahkan kursor dan tanpa masuk ke riwayat undo.
+- **Lampiran** dikirim terpisah, tidak pernah berubah setelah ditulis, dan dihapus dari server 30 hari setelah record-nya dihapus.
+- **Pemberitahuan** lewat server-sent events hanya membawa `seq`. Selama terputus, aplikasi memeriksa sendiri secara berkala.
+- **Beberapa tab** bergantian lewat Web Lock, dan catatan sinkronisasinya berada di database terpisah (`DATABASE_SCHEMA.md` §11).
+
+Keamanan server:
+
+- Kata sandi disimpan sebagai hash scrypt. Sesi berupa token acak di cookie `HttpOnly` dan `SameSite=Strict`; server hanya menyimpan hash-nya, dan mengakhirinya setelah 90 hari tidak dipakai. Sepuluh kegagalan dalam 15 menit menghentikan percobaan berikutnya, tanpa memutus perangkat yang sudah masuk.
+- Permintaan dari situs lain ditolak lewat `Sec-Fetch-Site` dan header khusus. Lampiran selalu dikirim sebagai unduhan tanpa jenis file, sehingga tidak pernah dijalankan browser.
+- Server hanya mendengarkan `127.0.0.1`. HTTPS dan pembatasan perangkat diserahkan ke Tailscale atau proxy lain; lihat `README.md`.
+
+Backup harian memakai format yang sama dengan aplikasi (§7.6), ditulis lewat file sementara, dan 14 terakhir disimpan. Permintaan yang menghapus 50 record atau lebih didahului salinan pengaman.
 
 ## 8. Editor
 
@@ -452,7 +482,7 @@ TypeScript ditahan di 6.0 karena `typescript-eslint` 8 belum mendukung versi 7.
 - Versi persis dikunci lewat lockfile; mayor dinaikkan secara sengaja, satu paket per perubahan.
 - Tidak ada dependency dari CDN saat runtime.
 - Dependency runtime baru harus dicatat di bagian 12 beserta alasannya.
-- Tidak menambah React, Vue, state management pihak ketiga, backend, atau database server pada MVP.
+- Tidak menambah React, Vue, atau state management pihak ketiga. Server hanya memakai modul bawaan Node.js.
 
 ## 11. Aturan kode
 
@@ -555,5 +585,11 @@ TypeScript ditahan di 6.0 karena `typescript-eslint` 8 belum mendukung versi 7.
 | 59 | CLI memakai service aplikasi lewat dua sasaran: file backup, dan aplikasi di Chrome milik CLI (2026-12-26) | Data hanya ada di browser, dan CSP melarang halaman menghubungi `localhost`. Jembatan lokal akan membuka celah di semua perangkat hanya untuk satu fitur, dan tidak berjalan di Safari |
 | 60 | Chrome milik CLI memakai profil terpisah (2026-12-26) | Chrome menolak port debugging pada profil sehari-hari. Datanya dipindahkan sekali dengan backup dan pulihkan |
 | 61 | Undo CLI menyimpan record yang berubah, bukan salinan seluruh workspace (2026-12-26) | Berlaku sama untuk kedua sasaran, tidak menyalin lampiran pada setiap perintah, dan dapat mengenali perubahan yang dibuat setelahnya |
+| 62 | Server opsional di komputer pengguna, dengan aplikasi yang tetap local-first (2026-12-26) | Tulisan harus sama di semua perangkat, tetapi membuka dan mengetik tidak boleh menunggu jaringan. Pemakaian tanpa server tidak berubah |
+| 63 | `node:http` dan `node:sqlite`, tanpa framework atau database terpisah (2026-12-26) | Dipasang dengan satu perintah, tidak ada modul native yang harus dikompilasi, dan seluruh data berada di satu folder |
+| 64 | Sinkronisasi per record dengan versi asal dan penggabungan tiga arah, bukan CRDT (2026-12-26) | Bentuk data, backup, dan CLI tetap sama. CRDT menyimpan riwayat setiap ketikan, sedangkan satu orang jarang menulis baris yang sama di dua perangkat |
+| 65 | Catatan yang tidak dapat digabung disimpan sebagai salinan, bukan ditanyakan (2026-12-26) | Bentrokan ditemukan saat sinkronisasi, ketika pengguna bisa sedang mengerjakan hal lain; tidak ada tulisan yang boleh hilang karena pertanyaan yang terlewat |
+| 66 | Dua build dari kode yang sama, dengan dan tanpa server (2026-12-26) | Halaman di hosting statis tetap tidak dapat menghubungi origin mana pun, dan tidak memuat kode yang tidak dipakainya |
+| 67 | CLI terhubung ke server seperti satu perangkat lagi (2026-12-26) | Agen AI di komputer server mengelola data yang sama tanpa Chrome, dan perubahannya langsung tampil di ponsel |
 
 Perubahan berikutnya ditambahkan sebagai baris baru dengan tanggal; baris lama tidak dihapus.

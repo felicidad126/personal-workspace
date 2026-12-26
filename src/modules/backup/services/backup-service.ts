@@ -27,6 +27,8 @@ export interface BackupServiceDeps {
   appVersion: string;
   /** Saat data mulai ada, untuk mengingatkan pengguna yang belum pernah membuat backup. */
   workspaceCreatedAt: Timestamp;
+  /** Data ini juga dipakai perangkat lain, jadi memulihkan backup mengganti semuanya. */
+  isShared?: boolean;
   /** Menulis perubahan yang masih tertunda agar ikut dicadangkan. */
   savePending: () => Promise<unknown>;
   clock?: Clock;
@@ -65,6 +67,10 @@ export class BackupService {
 
   get state(): BackupState {
     return this.#state.get();
+  }
+
+  get isShared(): boolean {
+    return this.#deps.isShared ?? false;
   }
 
   /** Termasuk selama `workspace.restored` diterbitkan di tab ini. */
@@ -123,6 +129,7 @@ export class BackupService {
   }
 
   async checkIntegrity(): Promise<IntegrityReport> {
+    await this.#deps.savePending();
     return checkIntegrity(await this.#deps.storage.readAll());
   }
 

@@ -65,3 +65,24 @@ export class ImportError extends AppError {
 
 /** Data tidak muat dalam satu file backup. */
 export class BackupTooLargeError extends AppError {}
+
+export type SyncProblem =
+  /** Server tidak dapat dihubungi. */
+  | "offline"
+  | "signed-out"
+  | "wrong-password"
+  | "too-many-attempts"
+  /** Aplikasi ini dan server tidak memakai versi yang cocok. */
+  | "outdated"
+  | "failed";
+
+/** Permintaan ke server sinkronisasi gagal. Data di perangkat ini tidak terpengaruh. */
+export class SyncError extends AppError {
+  constructor(
+    readonly problem: SyncProblem,
+    message: string,
+    options?: ErrorOptions,
+  ) {
+    super(message, options);
+  }
+}

@@ -10,6 +10,7 @@ export const GLOBAL_OPTIONS = {
   file: { type: "text", help: "Pakai file backup ini untuk perintah ini saja" },
   browser: { type: "boolean", help: "Pakai aplikasi di Chrome untuk perintah ini saja" },
   url: { type: "text", help: "Alamat aplikasi, bila bukan alamat resminya" },
+  server: { type: "text", help: "Pakai server ini untuk perintah ini saja" },
   help: { type: "boolean", help: "Tampilkan bantuan (-h)" },
 } as const satisfies Options;
 

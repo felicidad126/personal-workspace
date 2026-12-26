@@ -1,7 +1,14 @@
 import { createStore } from "@/core/utilities";
 
 /** Dari yang paling penting. Hanya satu banner yang tampil pada satu waktu. */
-const PRIORITY = ["connection", "update", "storage", "backup", "install"] as const;
+const PRIORITY = [
+  "connection",
+  "sync",
+  "update",
+  "storage",
+  "backup",
+  "install",
+] as const;
 export type BannerKind = (typeof PRIORITY)[number];
 
 export interface Banner {

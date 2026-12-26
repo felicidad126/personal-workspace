@@ -15,12 +15,6 @@ export const ROW_SCHEMAS: { [S in BackupStore]: z.ZodType<WorkspaceDB[S]["value"
   settings: keyValueEntrySchema,
 };
 
-/** Key utama record; `settings` memakai `key`, sisanya `id`. */
-export const keyOf = (row: object): string => {
-  const { id, key } = row as { id?: string; key?: string };
-  return id ?? key ?? "";
-};
-
 /** Memberi kesempatan browser menggambar dan menerima masukan di antara potongan kerja. */
 export const pause = (): Promise<void> =>
   new Promise((resolve) => {

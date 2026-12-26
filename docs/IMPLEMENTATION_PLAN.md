@@ -53,6 +53,7 @@ personal-workspace/
 │   │   ├── palette.ts            # perintah command palette dan pintasannya
 │   │   ├── pwa.ts                # versi baru, ajakan memasang, penyimpanan penuh
 │   │   ├── routes.ts             # "tidak ditemukan"
+│   │   ├── server.ts             # masuk dan status sinkronisasi, hanya di build server
 │   │   ├── search-sources.ts     # cara note, task, dan project muncul di pencarian
 │   │   ├── services.ts           # composition root: repository dan service
 │   │   ├── shell.ts              # layout, sidebar, drawer, banner
@@ -77,6 +78,7 @@ personal-workspace/
 │   │   ├── search/
 │   │   ├── attachments/
 │   │   ├── backup/
+│   │   ├── sync/                 # halaman masuk dan protokol
 │   │   └── settings/
 │   ├── infrastructure/
 │   │   ├── backup/               # ZIP, export, restore
@@ -87,6 +89,7 @@ personal-workspace/
 │   │   │   └── repositories/
 │   │   ├── search/               # worker dan klien
 │   │   ├── storage/              # AttachmentStore, persistence
+│   │   ├── sync/                 # sinkronisasi dengan server
 │   │   └── pwa/                  # service worker, pemasangan aplikasi
 │   ├── shared/
 │   │   ├── components/           # dialog, menu, select, toast
@@ -106,6 +109,8 @@ personal-workspace/
 │       ├── settings.css
 │       ├── search.css            # halaman hasil dan command palette
 │       └── editor.css            # isi catatan dan toolbar
+├── cli/                          # cli-anything-personal-workspace
+├── server/                       # server sendiri: HTTP, SQLite, backup harian
 ├── tests/
 │   ├── unit/
 │   ├── integration/

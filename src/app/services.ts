@@ -9,18 +9,30 @@ import { BackupService } from "@/modules/backup";
 import { NoteSessions } from "@/modules/notes";
 import { SearchService } from "@/modules/search";
 import { InstallService, StorageService, type AppInstaller } from "@/modules/settings";
-import { createDataServices } from "./data-services";
+import { createDataServices, type DataOptions } from "./data-services";
 import { APP_VERSION } from "./version";
+
+/** Yang berbeda bila data di perangkat ini mengikuti sebuah server. */
+export interface ServerLink extends DataOptions {
+  /** Mengunduh lampiran yang belum ada di perangkat ini. */
+  downloadFiles: () => Promise<void>;
+}
 
 /** Merakit semua service di atas database yang sudah terbuka. */
 export async function createServices(
   db: Database,
   installer: AppInstaller,
   onError: (error: unknown) => void,
+  server?: ServerLink,
 ) {
   const events = createEventBus<DomainEvent>(onError);
   connectTabs(events);
-  const { searchSources, ...data } = await createDataServices(db, events, onError);
+  const { searchSources, ...data } = await createDataServices(
+    db,
+    events,
+    onError,
+    server,
+  );
   const sessions = new NoteSessions(data.notes, events, onError);
 
   return {
@@ -33,7 +45,12 @@ export async function createServices(
       events,
       appVersion: APP_VERSION,
       workspaceCreatedAt: data.workspace.createdAt,
-      savePending: () => sessions.flushAll(),
+      isShared: server !== undefined,
+      savePending: async () => {
+        await sessions.flushAll();
+        // Yang belum terunduh disebut di hasil backup, jadi kegagalannya tidak menghalangi.
+        await server?.downloadFiles().catch(() => undefined);
+      },
     }),
     search: new SearchService({
       engine: new WorkerSearchEngine(),

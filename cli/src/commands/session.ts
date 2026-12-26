@@ -1,5 +1,6 @@
 import { CliError } from "../errors";
 import { exists, fullPath, writeFileSafely } from "../files";
+import { readServerUrl } from "../parse";
 import type { Session } from "../session";
 import { HOME, type Selection } from "../state";
 import { commandFor, type Commands } from "./definition";
@@ -8,8 +9,11 @@ const sessionCommand = commandFor<Session>();
 
 const describeSelection = (selection: Selection) =>
   selection.type === "file"
-    ? { type: "file", path: selection.path }
-    : { type: "browser", url: selection.url };
+    ? { type: selection.type, path: selection.path }
+    : { type: selection.type, url: selection.url };
+
+/** Alamat bawaan `server/` di komputer yang sama. */
+const LOCAL_SERVER = "http://127.0.0.1:4173";
 
 /** Perintah tentang CLI itu sendiri: workspace yang dipilih, riwayat, dan backup. */
 export const SESSION_COMMANDS: Commands<Session> = {
@@ -20,7 +24,7 @@ export const SESSION_COMMANDS: Commands<Session> = {
       if (!selection) {
         return {
           workspace: "belum dipilih",
-          next: "Jalankan “open” untuk aplikasi di Chrome, atau “use <file.zip>” untuk file backup.",
+          next: "Jalankan “connect <alamat>” untuk server, “open” untuk aplikasi di Chrome, atau “use <file.zip>” untuk file backup.",
         };
       }
       const { undoable, redoable } = await session.history();
@@ -33,13 +37,48 @@ export const SESSION_COMMANDS: Commands<Session> = {
     },
   }),
 
+  connect: sessionCommand({
+    summary: "Masuk ke server Personal Workspace, lalu memilihnya",
+    args: ["url?"],
+    options: {
+      password: {
+        type: "file",
+        help: "File berisi kata sandi, atau - untuk masukan standar; tanpa ini, ditanyakan",
+      },
+    },
+    async run(session, { url = LOCAL_SERVER, password }) {
+      const selection = { type: "server", url: readServerUrl(url) } as const;
+      await session.signIn(selection.url, password?.split(/\r?\n/, 1)[0]);
+      session.override = selection;
+      const { data } = await session.run("info", {}, "info");
+      await session.select(selection);
+      return { ...describeSelection(selection), ...(data as object) };
+    },
+  }),
+
+  disconnect: sessionCommand({
+    summary: "Keluar dari server yang dipilih; datanya tidak berubah",
+    async run(session) {
+      const selection = await session.selection();
+      if (selection?.type !== "server") {
+        throw new CliError("usage", "Yang dipilih bukan server.");
+      }
+      await session.signOut(selection.url);
+      return describeSelection(selection);
+    },
+  }),
+
   open: sessionCommand({
     summary: "Membuka aplikasi di jendela Chrome milik CLI, lalu memilihnya",
     async run(session) {
+      const selection = await session.selection();
       const url = await session.appUrl();
       await session.showBrowser(url);
-      await session.select({ type: "browser", url });
-      return { type: "browser", url };
+      // Jendelanya mengikuti server, jadi perintah berikutnya tetap langsung ke server.
+      const isServer = selection?.type === "server";
+      const opened = { type: isServer ? "server" : "browser", url } as const;
+      await session.select(opened);
+      return opened;
     },
   }),
 
@@ -49,18 +88,18 @@ export const SESSION_COMMANDS: Commands<Session> = {
   }),
 
   use: sessionCommand({
-    summary: "Memilih file backup ZIP; dengan --browser, memilih aplikasi di Chrome",
+    summary: "Memilih file backup ZIP, atau yang disebut --browser atau --server",
     args: ["file?"],
     async run(session, { file }) {
       const selection = file
         ? ({ type: "file", path: await fullPath(file) } as const)
         : session.override;
       if (!selection)
-        throw new CliError("usage", "Tulis file backupnya, atau --browser.");
+        throw new CliError("usage", "Tulis file backupnya, --browser, atau --server.");
       session.override = selection;
       // File yang rusak ditolak sekarang, bukan pada perintah berikutnya.
       const info =
-        selection.type === "file" ? (await session.run("info", {}, "info")).data : {};
+        selection.type !== "browser" ? (await session.run("info", {}, "info")).data : {};
       await session.select(selection);
       return { ...describeSelection(selection), ...(info as object) };
     },

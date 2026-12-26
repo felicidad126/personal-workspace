@@ -5,6 +5,7 @@ import {
   NotFoundError,
   SchemaVersionError,
   StaleWriteError,
+  SyncError,
   ValidationError,
 } from "@/core/errors";
 import type { z } from "@/core/validation";
@@ -25,6 +26,8 @@ export type FailureCode =
   | "no_target"
   | "file"
   | "browser"
+  /** Server tidak dapat dihubungi, atau menolak permintaannya. */
+  | "server"
   | "unexpected";
 
 /** Bentuk kegagalan yang dicetak dengan `--json` dan dikirim dari browser. */
@@ -65,6 +68,9 @@ export function toFailure(error: unknown): Failure {
       message: "Data ini baru saja diubah di aplikasi. Jalankan perintahnya sekali lagi.",
     };
   }
+  if (error instanceof SyncError) {
+    return { code: "server", message: describeServerProblem(error) };
+  }
   if (error instanceof ImportError) {
     return { code: "file", message: describeError(error) };
   }
@@ -76,6 +82,19 @@ export function toFailure(error: unknown): Failure {
   }
   const message = error instanceof Error ? error.message : String(error);
   return { code: "unexpected", message: `Kegagalan yang tidak terduga: ${message}` };
+}
+
+function describeServerProblem(error: SyncError): string {
+  switch (error.problem) {
+    case "signed-out":
+      return "Belum masuk ke server ini. Jalankan “connect <alamat>” di terminal.";
+    case "offline":
+      return "Server tidak dapat dihubungi. Pastikan server berjalan. Bila perintah ini mengubah data, periksa dulu apakah perubahannya sudah tersimpan sebelum mengulanginya.";
+    case "outdated":
+      return "Versi CLI ini berbeda dengan versi server. Perbarui keduanya.";
+    default:
+      return describeError(error);
+  }
 }
 
 function describeInvalid(error: ValidationError): string {

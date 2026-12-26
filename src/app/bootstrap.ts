@@ -5,6 +5,7 @@ import { mountToaster } from "@/shared/components/toaster";
 import { describeError } from "@/shared/error-message";
 import { createBackupUi } from "./backup";
 import { createBanners } from "./banners";
+import { internetConnection } from "./connection";
 import { createErrorReporter, installGlobalErrorHandlers } from "./error-reporting";
 import { trackInputMode } from "./input-mode";
 import { createModuleRoutes } from "./module-routes";
@@ -71,7 +72,12 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
       },
       onConnectionLost: showConnectionLost,
     });
-    const services = await createServices(db, installer, report);
+    // Bagian ini hanya ada di aplikasi yang dibangun untuk `server/`.
+    const server =
+      import.meta.env.MODE === "server"
+        ? await (await import("./server")).connectServer(root, db, report)
+        : undefined;
+    const services = await createServices(server?.db ?? db, installer, report, server);
     const { workspace, settings, metadata, attachments, sessions } = services;
     const taskUi = createTaskUi(services, report);
     const backupUi = createBackupUi(services, banners, toaster.show, report);
@@ -81,7 +87,7 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
     trackInputMode();
     const shell = mountShell(root, {
       banners,
-      offline: services.serviceWorker,
+      connection: server?.connection ?? internetConnection(services.serviceWorker),
       workspaceName: workspace.name,
       sidebarCollapsed: preferences.sidebarCollapsed,
       onSidebarToggle: (collapsed) => {
@@ -102,6 +108,7 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
         backupUi,
         setTitle,
         notify: toaster.show,
+        mountSync: server?.mountSection,
         onError: report,
       }),
       fallback: NOT_FOUND,
@@ -117,7 +124,17 @@ export async function bootstrap(root: HTMLElement): Promise<void> {
     services.search.start();
     backupUi.start();
     startPwa({ ...services, banners, notify: toaster.show, onError: report });
-    cleanUpAttachmentsDaily(attachments, metadata).catch(report);
+    const cleanUp = () => {
+      cleanUpAttachmentsDaily(attachments, metadata).catch(report);
+    };
+    if (server) {
+      server.start({
+        events: services.events,
+        banners,
+        notify: toaster.show,
+        onFirstSync: cleanUp,
+      });
+    } else cleanUp();
   } catch (error) {
     console.error(error);
     render(startupPage("Data tidak dapat dibuka", describeError(error)), root);

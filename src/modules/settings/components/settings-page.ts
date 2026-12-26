@@ -20,6 +20,8 @@ interface SettingsPageDeps {
   /** Dipanggil setelah seluruh data diganti, dengan waktu pembuatan backup-nya. */
   onRestored: (createdAt: number) => void;
   onReminderChange: () => void;
+  /** Ada bila data ini mengikuti sebuah server. */
+  mountSync?: (root: HTMLElement) => Unmount;
   app: Omit<AppSectionDeps, "onError">;
   onThemeChange: (theme: Theme) => void;
   onError: (error: unknown) => void;
@@ -109,10 +111,17 @@ export function mountSettingsPage(root: HTMLElement, deps: SettingsPageDeps): Un
             onChange: changeTheme,
           })}
         </section>
+        ${deps.mountSync ? html`<section class="section" data-section="sync"></section>` : nothing}
         <section class="section" data-section="backup"></section>
         <section class="section">
           <h2>Penyimpanan</h2>
-          <p>Semua data disimpan di browser ini, tidak dikirim ke mana pun.</p>
+          <p>
+            ${
+              deps.mountSync
+                ? "Browser ini menyimpan salinan semua data di server Anda, agar tetap dapat dipakai tanpa sambungan."
+                : "Semua data disimpan di browser ini, tidak dikirim ke mana pun."
+            }
+          </p>
           ${state.storage ? storageDetails(state.storage) : nothing}
           <div class="field">
             <button
@@ -141,19 +150,18 @@ export function mountSettingsPage(root: HTMLElement, deps: SettingsPageDeps): Un
     if (!section) throw new Error(`Bagian ${name} tidak ada di halaman Pengaturan`);
     return section;
   };
+  const reminder = {
+    value: settings.current.backupReminderDays,
+    options: BACKUP_REMINDER_DAYS,
+    onChange: (days: (typeof BACKUP_REMINDER_DAYS)[number]) => {
+      settings.set("backupReminderDays", days).then(deps.onReminderChange).catch(onError);
+    },
+  };
   const unmountSections = [
+    ...(deps.mountSync ? [deps.mountSync(sectionOf("sync"))] : []),
     mountBackupSection(sectionOf("backup"), {
       backup: deps.backup,
-      reminder: {
-        value: settings.current.backupReminderDays,
-        options: BACKUP_REMINDER_DAYS,
-        onChange: (days) => {
-          settings
-            .set("backupReminderDays", days)
-            .then(deps.onReminderChange)
-            .catch(onError);
-        },
-      },
+      ...(!deps.mountSync && { reminder }),
       onRestored: deps.onRestored,
       onError,
     }),

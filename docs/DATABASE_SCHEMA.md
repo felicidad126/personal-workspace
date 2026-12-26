@@ -252,6 +252,7 @@ Keduanya berbentuk `{ key, value, updatedAt }`.
 | `metadata` | `backupReminderSnoozedUntil` | number |
 | `metadata` | `restoreInProgress` | `true` selama restore menulis lampiran |
 | `metadata` | `installInviteDismissedAt` | number |
+| `metadata` | `syncLink` | string, hanya di perangkat yang terhubung ke server (§11) |
 
 Nilai `settings` yang hilang atau tidak valid dibaca sebagai default (`theme`: `system`, `sidebarCollapsed`: `false`, `backupReminderDays`: `14`) tanpa memengaruhi key lain. `theme` juga dicerminkan ke `localStorage` agar dapat diterapkan sebelum render pertama; salinan itu bukan sumber data.
 
@@ -424,7 +425,7 @@ Perubahan bentuk dokumen Tiptap (misalnya mengganti nama node) tidak memakai ver
 | `attachmentBlobs` | `attachments/<id>` (satu file per blob) |
 | `revisions` | `data/revisions.json` |
 | `settings` | `data/settings.json` |
-| `metadata` | Tidak di-backup; dikosongkan saat restore, lalu `lastBackupAt` diisi waktu pembuatan backup itu |
+| `metadata` | Tidak di-backup; dikosongkan saat restore kecuali `syncLink`, lalu `lastBackupAt` diisi waktu pembuatan backup itu |
 
 Perbedaan dari rencana awal: `data/attachments.json` ditambahkan untuk metadata, dan file blob dinamai dengan ID attachment, bukan nama file asli, agar tidak bergantung pada nama yang dikendalikan pengguna.
 
@@ -446,3 +447,28 @@ Dijalankan setelah restore dan tersedia manual di Settings:
 - Setiap record dapat dibaca dengan skemanya.
 
 Hasilnya berupa laporan. Perbaikan otomatis terbatas pada detach referensi yang rusak (`projectId`, `pageId`, `parentTaskId`), dan hanya dengan persetujuan pengguna. Masalah lain hanya dilaporkan.
+
+## 11. Data sinkronisasi
+
+Hanya ada bila aplikasi dipakai dengan server sendiri (`ARCHITECTURE.md` §7.9).
+
+**Di perangkat**, database `personal-workspace-sync` terpisah dari data pengguna, sehingga tidak ikut di-backup dan tidak menaikkan versi skema:
+
+| Store | Key | Isi |
+|---|---|---|
+| `bases` | `[store, key]` | Versi record yang terakhir sama-sama dimiliki perangkat dan server: `seq`, isinya, dan `stamp` (`rev:updatedAt`) untuk mengenali perubahan di perangkat. `seq` 0 berarti sudah dikirim tetapi belum pasti diterima |
+| `link` | `"link"` | `serverId`, `deviceId`, `cursor`, `isComplete`, `lastSyncedAt` |
+
+`metadata.syncLink` menandai bahwa kedua database berpasangan. Bila tidak cocok, misalnya karena salah satunya dihapus browser, sinkronisasi dimulai dari awal dan kedua sisi digabungkan.
+
+**Di server**, `workspace.sqlite`:
+
+| Tabel | Isi |
+|---|---|
+| `rows` | Satu baris per record: `store`, `key`, `seq`, `row` (JSON; `NULL` bila terhapus), `device`, `changedAt` |
+| `sessions` | Hash token setiap perangkat, `createdAt`, `usedAt` |
+| `meta` | Hash kata sandi, ID server, dan identitas workspace |
+
+Yang disamakan adalah `pages`, `tasks`, `projects`, `databases`, `databaseRecords`, `databaseViews`, `attachments`, dan `revisions`. `settings` milik setiap perangkat, dan `workspaceId` diterjemahkan karena setiap perangkat membuat ID workspace-nya sendiri. Isi lampiran berada di folder `attachments/`, satu file per ID.
+
+Aplikasi dan server selalu dibangun bersama. Bila bentuk record berubah (§8), naikkan juga `SYNC_PROTOCOL`, agar perangkat dengan versi lama diminta memperbarui diri alih-alih mengirim record yang tidak dikenal.

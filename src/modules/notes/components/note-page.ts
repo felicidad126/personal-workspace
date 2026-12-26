@@ -84,6 +84,7 @@ export function mountNotePage(root: HTMLElement, id: ID, deps: NotePageDeps): Un
   let editorModule: EditorModule | undefined;
   let editorVersion = -1;
   let unmountTasks: Unmount | undefined;
+  let stopWaiting: (() => void) | undefined;
 
   const redraw = () => {
     store.set({});
@@ -116,31 +117,51 @@ export function mountNotePage(root: HTMLElement, id: ID, deps: NotePageDeps): Un
       });
       store.set({ phase: "ready" });
     } catch (error) {
-      if (!(error instanceof ValidationError)) throw error;
-      console.error(error);
-      store.set({ phase: "unreadable" });
+      showUnreadable(error);
+    }
+  };
+
+  const showUnreadable = (error: unknown) => {
+    if (!(error instanceof ValidationError)) throw error;
+    console.error(error);
+    store.set({ phase: "unreadable" });
+  };
+
+  /** Memuat isi sesi yang diganti dari luar editor. */
+  const reloadEditor = (current: NoteSession) => {
+    if (!editor || store.get().phase !== "ready") {
+      createEditor(current);
+      return;
+    }
+    editorVersion = current.state.loadedVersion;
+    try {
+      editor.replaceContent(current.state.page.content);
+    } catch (error) {
+      showUnreadable(error);
     }
   };
 
   const onSessionChange = (current: NoteSession) => {
-    if (current.state.loadedVersion !== editorVersion) createEditor(current);
+    if (current.state.loadedVersion !== editorVersion) reloadEditor(current);
     deps.onTitleChange(titleOf(current.state.page));
     redraw();
   };
 
   const load = async () => {
-    const [opened, loadedModule] = await Promise.all([
-      sessions.open(id),
-      loadEditorModule(),
-      directory.load(),
-    ]);
-    if (isUnmounted) {
-      if (opened) sessions.close(opened);
-      return;
-    }
+    const others = Promise.all([loadEditorModule(), directory.load()]);
+    const opened = await sessions.open(id);
     if (!opened) {
+      others.catch(onError);
+      if (isUnmounted) return;
+      // Segera, sebelum menunggu yang lain, agar kabar kedatangannya tidak terlewat.
+      waitForNote();
       store.set({ phase: "missing" });
       deps.onTitleChange("Catatan tidak ditemukan");
+      return;
+    }
+    const [loadedModule] = await others;
+    if (isUnmounted) {
+      sessions.close(opened);
       return;
     }
     session = opened;
@@ -163,6 +184,22 @@ export function mountNotePage(root: HTMLElement, id: ID, deps: NotePageDeps): Un
     if (!title && editor?.tiptap.isEmpty) {
       requestAnimationFrame(() => root.querySelector("textarea")?.focus());
     }
+  };
+
+  const startLoading = () => {
+    load().catch((error: unknown) => {
+      store.set({ phase: "failed" });
+      onError(error);
+    });
+  };
+
+  /** Catatan dari perangkat lain bisa tiba setelah halamannya dibuka. */
+  const waitForNote = () => {
+    stopWaiting = events.subscribe("page.saved", ({ id: savedId }) => {
+      if (savedId !== id) return;
+      stopWaiting?.();
+      startLoading();
+    });
   };
 
   const run = (action: () => Promise<unknown>) => () => {
@@ -328,13 +365,11 @@ export function mountNotePage(root: HTMLElement, id: ID, deps: NotePageDeps): Un
     },
     onError,
   );
-  load().catch((error: unknown) => {
-    store.set({ phase: "failed" });
-    onError(error);
-  });
+  startLoading();
 
   return () => {
     isUnmounted = true;
+    stopWaiting?.();
     unsubscribeSession?.();
     stopLoadingProjects();
     unmountTasks?.();

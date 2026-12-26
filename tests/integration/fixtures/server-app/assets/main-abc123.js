@@ -1,0 +1,1 @@
+export const isi = "uji";

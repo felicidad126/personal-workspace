@@ -16,6 +16,8 @@ export interface AttachmentServiceDeps {
   attachments: EntityRepository<Attachment>;
   store: AttachmentStore;
   references: AttachmentReferences;
+  /** Harus selesai sebelum lampiran tanpa rujukan boleh dihapus. */
+  beforeCleanup?: () => Promise<void>;
   clock?: Clock;
 }
 
@@ -66,7 +68,8 @@ export class AttachmentService {
    * proses terhenti di tengah, metadatanya masih ada dan pembersihan berikutnya melanjutkan.
    */
   async collectGarbage(): Promise<{ count: number; bytes: number }> {
-    const { attachments, store, references } = this.#deps;
+    const { attachments, store, references, beforeCleanup } = this.#deps;
+    await beforeCleanup?.();
     const cutoff = this.#clock() - GARBAGE_GRACE_PERIOD_MS;
     const old = (await attachments.list()).filter(({ createdAt }) => createdAt < cutoff);
     if (old.length === 0) return { count: 0, bytes: 0 };

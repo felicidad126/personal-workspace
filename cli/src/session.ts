@@ -4,6 +4,7 @@ import type { EngineReply, EngineRequest } from "./engine/engine";
 import { CliError } from "./errors";
 import { exists } from "./files";
 import { History } from "./history";
+import { connectTo, forgetLogin } from "./server-login";
 import {
   CHROME_PROFILE,
   readState,
@@ -14,6 +15,7 @@ import {
 } from "./state";
 import { BrowserTarget } from "./targets/browser-target";
 import { FileTarget } from "./targets/file-target";
+import { ServerTarget } from "./targets/server-target";
 import type { Target } from "./targets/target";
 
 export { version as CLI_VERSION };
@@ -22,17 +24,25 @@ const SELECTION_FILE = "selection.json";
 
 export type Success = Extract<EngineReply, { ok: true }>;
 
+interface SessionDeps {
+  notify: (message: string) => void;
+  /** `undefined` bila tidak ada orang yang dapat ditanya. */
+  askPassword: () => Promise<string | undefined>;
+}
+
 /** Menghubungkan perintah dengan workspace yang dipilih, dan mencatat riwayatnya. */
 export class Session {
   readonly #notify: (message: string) => void;
+  readonly #askPassword: () => Promise<string | undefined>;
   #target: Target | undefined;
-  /** Pilihan untuk satu perintah, dari `--file` atau `--browser`. */
+  /** Pilihan untuk satu perintah, dari `--file`, `--browser`, atau `--server`. */
   override: Selection | undefined;
   /** Pengguna menyetujui hilangnya data dengan `--yes`. */
   confirmed = false;
 
-  constructor(notify: (message: string) => void) {
+  constructor({ notify, askPassword }: SessionDeps) {
     this.#notify = notify;
+    this.#askPassword = askPassword;
   }
 
   async selection(): Promise<Selection | undefined> {
@@ -46,7 +56,29 @@ export class Session {
   /** Alamat aplikasi yang dipilih, atau alamat resminya. */
   async appUrl(): Promise<string> {
     const selection = await this.selection();
-    return selection?.type === "browser" ? selection.url : homepage;
+    return selection && selection.type !== "file" ? selection.url : homepage;
+  }
+
+  /** Masuk ke server, kecuali bila sesi sebelumnya masih berlaku. */
+  async signIn(url: string, givenPassword: string | undefined): Promise<void> {
+    const api = await connectTo(url);
+    if (givenPassword === undefined && (await api.isSignedIn())) return;
+    const password = givenPassword ?? (await this.#askPassword());
+    if (password === undefined) {
+      throw new CliError(
+        "server",
+        "Kata sandi diperlukan. Jalankan “connect” langsung di terminal, atau pakai --password <file>.",
+      );
+    }
+    await api.signIn(password);
+  }
+
+  async signOut(url: string): Promise<void> {
+    await this.close();
+    const api = await connectTo(url);
+    // Sesi yang tidak dipakai berakhir sendiri di server, jadi cukup dilupakan di sini.
+    await api.signOut().catch(() => undefined);
+    await forgetLogin(url);
   }
 
   /** Menjalankan perintah data dan mencatat perubahannya agar dapat di-undo. */
@@ -144,16 +176,24 @@ export class Session {
     if (!selection) {
       throw new CliError(
         "no_target",
-        "Belum ada workspace yang dipilih. Buka aplikasinya dengan “open”, atau pilih file backup dengan “use <file.zip>”.",
+        "Belum ada workspace yang dipilih. Hubungkan ke server dengan “connect”, buka aplikasinya dengan “open”, atau pilih file backup dengan “use <file.zip>”.",
       );
     }
-    const target =
-      selection.type === "file"
-        ? new FileTarget(selection.path, this.#notify)
-        : new BrowserTarget({ url: selection.url, profile: CHROME_PROFILE });
+    const target = await this.#targetFor(selection);
     if (this.#target?.key === target.key) return this.#target;
     await this.close();
     return (this.#target = target);
+  }
+
+  async #targetFor(selection: Selection): Promise<Target> {
+    switch (selection.type) {
+      case "file":
+        return new FileTarget(selection.path, this.#notify);
+      case "browser":
+        return new BrowserTarget({ url: selection.url, profile: CHROME_PROFILE });
+      case "server":
+        return new ServerTarget(selection.url, await connectTo(selection.url));
+    }
   }
 }
 

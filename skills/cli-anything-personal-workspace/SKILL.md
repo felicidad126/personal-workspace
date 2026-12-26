@@ -9,7 +9,7 @@ CLI ini menjalankan kode Personal Workspace yang sebenarnya, jadi semua aturan a
 
 ## Menyiapkan
 
-Di folder repository, dengan Node.js 22.12 atau lebih baru:
+Di folder repository, dengan Node.js 22.13 atau lebih baru:
 
 ```bash
 npm ci && npm run build:cli && npm link
@@ -21,14 +21,16 @@ Bila perintahnya tidak ditemukan setelah itu, pakai `node <folder repository>/di
 
 `status` menyebut yang sedang dipilih. Bila belum ada, tanyakan kepada pengguna mana yang dipakai:
 
-| Tempat data               | Perintah         | Catatan                                                                                                    |
-| ------------------------- | ---------------- | ---------------------------------------------------------------------------------------------------------- |
-| Aplikasi di Chrome        | `open`           | Jendela milik CLI dengan profil sendiri. Isinya terpisah dari Chrome sehari-hari dan ponsel pengguna.      |
-| File backup dari aplikasi | `use <file.zip>` | Perubahan ditulis ke file itu. Aplikasi baru berubah setelah pengguna memulihkan filenya lewat Pengaturan. |
+| Tempat data               | Perintah         | Catatan                                                                                                                     |
+| ------------------------- | ---------------- | --------------------------------------------------------------------------------------------------------------------------- |
+| Server pengguna sendiri   | `connect [url]`  | Data yang sama dengan ponsel dan laptop pengguna; perubahan langsung tampil di sana. Tanpa alamat: `http://127.0.0.1:4173`. |
+| Aplikasi di Chrome        | `open`           | Jendela milik CLI dengan profil sendiri. Isinya terpisah dari Chrome sehari-hari dan ponsel pengguna.                       |
+| File backup dari aplikasi | `use <file.zip>` | Perubahan ditulis ke file itu. Aplikasi baru berubah setelah pengguna memulihkan filenya lewat Pengaturan.                  |
 
+- `connect` menanyakan kata sandi di terminal, dan cukup sekali. Minta pengguna menjalankannya sendiri; jangan meminta kata sandinya. `--password <file>` membacanya dari file, atau dari masukan standar dengan `--password -`. `disconnect` keluar dari server itu.
 - Memulihkan file **mengganti seluruh isi** aplikasi. Perubahan yang dibuat di aplikasi setelah backup itu dibuat akan hilang, jadi ingatkan pengguna.
 - `new <file>` membuat file berisi workspace kosong.
-- `--file <zip>` atau `--browser` (dengan `--url <alamat>` bila bukan alamat resminya) berlaku untuk satu perintah saja.
+- `--file <zip>`, `--server <alamat>`, atau `--browser` (dengan `--url <alamat>` bila bukan alamat resminya) berlaku untuk satu perintah saja. `use --server <alamat>` memilih lagi server yang sudah pernah dimasuki.
 
 ## Aturan pakai
 
@@ -45,7 +47,7 @@ Bila perintahnya tidak ditemukan setelah itu, pakai `node <folder repository>/di
 ```
 
 - Kode keluar: 0 berhasil, 1 gagal, 2 salah tulis, 3 perlu persetujuan.
-- `error.code`: `usage`, `not_found`, `ambiguous`, `invalid_input`, `confirmation_required`, `conflict`, `no_target`, `file`, `browser`, `unexpected`.
+- `error.code`: `usage`, `not_found`, `ambiguous`, `invalid_input`, `confirmation_required`, `conflict`, `no_target`, `file`, `browser`, `server`, `unexpected`.
 - `notices` dan `unreadable`, bila ada, perlu disampaikan kepada pengguna.
 - Perintah yang gagal tidak meninggalkan perubahan apa pun.
 
@@ -55,8 +57,9 @@ Bila perintahnya tidak ditemukan setelah itu, pakai `node <folder repository>/di
 
 | Perintah                                                                                                                             | Opsi                                                                                                                     |
 | ------------------------------------------------------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------------------------------------ |
-| `status`, `open`, `close`, `use [file]`, `new <file>`                                                                                |                                                                                                                          |
+| `status`, `open`, `close`, `use [file]`, `new <file>`, `disconnect`                                                                  |                                                                                                                          |
 | `backup <file>`                                                                                                                      | Menyimpan seluruh workspace ke ZIP                                                                                       |
+| `connect [url]`                                                                                                                      | `--password`                                                                                                             |
 | `undo`, `redo`, `history`                                                                                                            | Per perintah, sampai 50 terakhir                                                                                         |
 | `info`, `agenda`, `check`, `repair`                                                                                                  |                                                                                                                          |
 | `search <text>`                                                                                                                      | `--type`                                                                                                                 |
@@ -84,7 +87,7 @@ Bila perintahnya tidak ditemukan setelah itu, pakai `node <folder repository>/di
 | `record add <database>`, `record update <database> <record>`                                                                         | `--set`                                                                                                                  |
 | `record delete <database> <records...>`                                                                                              |                                                                                                                          |
 | `attachment list`, `settings get`                                                                                                    |                                                                                                                          |
-| `settings set`                                                                                                                       | `--theme` `--backup-reminder`                                                                                            |
+| `settings set` (tidak ada di server, karena berlaku per perangkat)                                                                   | `--theme` `--backup-reminder`                                                                                            |
 
 - Tanggal: `2026-12-31`, `besok`, atau `+3d`. `none` mengosongkan tenggat, project, catatan, atau deskripsi.
 - `--pinned` dan `--archived` dibatalkan dengan `--no-pinned` dan `--no-archived`.

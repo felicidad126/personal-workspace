@@ -20,10 +20,10 @@ export function noteNotice(
     const isDeleted = error instanceof NotFoundError;
     return notice(
       isDeleted
-        ? "Catatan ini sudah dihapus di tab lain."
-        : "Catatan ini diubah di tab lain, jadi perubahan Anda di sini belum tersimpan.",
+        ? "Catatan ini sudah dihapus di tempat lain."
+        : "Bagian yang sama di catatan ini diubah di tempat lain, jadi perubahan Anda di sini belum tersimpan.",
       html`
-        ${isDeleted ? nothing : button("Pakai versi tab lain", reload)}
+        ${isDeleted ? nothing : button("Pakai versi yang lain", reload)}
         ${button("Simpan versi ini sebagai catatan baru", saveAsCopy, "primary")}
       `,
     );

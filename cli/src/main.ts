@@ -8,7 +8,16 @@ import { CliError, toFailure, type Failure } from "./errors";
 import { fullPath, readFileOrFail } from "./files";
 import { catalogOf, describeAll, describeCommand, GLOBAL_OPTIONS, NAME } from "./help";
 import { describeChanges, describeData } from "./output";
-import { ownValue, parseLine, readInput, splitWords, type ParsedLine } from "./parse";
+import { askHidden } from "../../server/src/ask-hidden";
+import {
+  ownValue,
+  parseLine,
+  readInput,
+  readServerUrl,
+  readUrl,
+  splitWords,
+  type ParsedLine,
+} from "./parse";
 import { CLI_VERSION, Session } from "./session";
 
 const COMMANDS: Readonly<Record<string, Command<never>>> = {
@@ -36,7 +45,10 @@ interface Outcome {
 class Cli {
   /** Pesan selama perintah berjalan, misalnya letak salinan file asli. */
   readonly #notices: string[] = [];
-  readonly #session = new Session((message) => this.#notices.push(message));
+  readonly #session = new Session({
+    notify: (message) => this.#notices.push(message),
+    askPassword: () => this.#askPassword(),
+  });
   /** Hanya ada bila perintahnya diketik di terminal. */
   #terminal: Interface | undefined;
   /** Opsi umum yang berlaku untuk setiap baris REPL. */
@@ -154,16 +166,20 @@ class Cli {
 
   async #applyGlobals({ options }: ParsedLine): Promise<void> {
     const last = (name: string) => options.get(name)?.at(-1);
-    const [file, url] = [last("file"), last("url")];
+    const [file, url, server] = [last("file"), last("url"), last("server")];
     const isBrowser = last("browser") === true || url !== undefined;
-    if (file !== undefined && isBrowser) {
-      throw new CliError("usage", "Pakai salah satu: --file atau --browser.");
+    if (
+      [file !== undefined, server !== undefined, isBrowser].filter(Boolean).length > 1
+    ) {
+      throw new CliError("usage", "Pakai salah satu: --file, --browser, atau --server.");
     }
     const session = this.#session;
     session.confirmed = last("yes") === true;
     session.override = undefined;
     if (file !== undefined) {
       session.override = { type: "file", path: await fullPath(String(file)) };
+    } else if (server !== undefined) {
+      session.override = { type: "server", url: readServerUrl(String(server)) };
     } else if (isBrowser) {
       session.override = {
         type: "browser",
@@ -185,6 +201,13 @@ class Cli {
     }
   }
 
+  /** `undefined` bila tidak ada orang yang dapat ditanya. */
+  async #askPassword(): Promise<string | undefined> {
+    // Terminal yang sedang membaca perintah akan menampilkan yang diketik.
+    if (this.#defaults || !process.stdin.isTTY || !process.stderr.isTTY) return undefined;
+    return askHidden("Kata sandi: ", { output: process.stderr });
+  }
+
   async #readText(path: string): Promise<string> {
     if (path !== "-") return (await readFileOrFail(path)).toString("utf8");
     if (this.#defaults) {
@@ -192,12 +215,6 @@ class Cli {
     }
     return readAll(process.stdin);
   }
-}
-
-function readUrl(text: string): string {
-  const url = URL.parse(text);
-  if (url && ["http:", "https:"].includes(url.protocol)) return url.href;
-  throw new CliError("usage", `“${text}” bukan alamat web.`);
 }
 
 /** Opsi umum boleh ditulis sebelum nama perintah, misalnya `--json task list`. */

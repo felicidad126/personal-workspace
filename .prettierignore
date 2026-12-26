@@ -1,4 +1,6 @@
 dist/
+dist-cli/
+dist-server/
 docs/
 package-lock.json
 test-results/

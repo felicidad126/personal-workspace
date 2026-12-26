@@ -1,5 +1,6 @@
 import type { NodeViewRenderer } from "@tiptap/core";
 import { html, render } from "lit-html";
+import { SyncError } from "@/core/errors";
 import type { ID } from "@/core/types";
 import type { AttachmentService, AttachmentUrls } from "@/modules/attachments";
 import { fileIcon } from "@/shared/components/icons";
@@ -34,7 +35,15 @@ export const attachmentImageView =
           render(missing("Gambar tidak ditemukan"), dom);
         }
       })
-      .catch(onError);
+      .catch((error: unknown) => {
+        if (!(error instanceof SyncError)) {
+          onError(error);
+          return;
+        }
+        image.remove();
+        const text = "Gambar ini belum diunduh. Buka lagi setelah tersambung ke server.";
+        render(missing(text), dom);
+      });
 
     return {
       dom,

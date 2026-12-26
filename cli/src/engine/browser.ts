@@ -2,6 +2,7 @@ import { createEventBus, type DomainEvent } from "@/core/events";
 import { DATABASE_NAME, openDatabase } from "@/infrastructure/database/db";
 import { MIGRATIONS } from "@/infrastructure/database/migrations";
 import { connectTabs } from "@/infrastructure/events/connect-tabs";
+import { SYNC_DATABASE_NAME } from "@/modules/sync/model/protocol";
 import { CliError, toFailure, type Failure } from "../errors";
 import {
   createEngine,
@@ -29,6 +30,7 @@ export const createBackup = (): Promise<Blob | Failure> =>
 
 async function withEngine<T>(work: (engine: Engine) => Promise<T>): Promise<T> {
   await waitForDatabase();
+  await assertStandalone();
   const db = await openDatabase();
   const events = createEventBus<DomainEvent>(console.error);
   const disconnect = connectTabs(events);
@@ -37,6 +39,17 @@ async function withEngine<T>(work: (engine: Engine) => Promise<T>): Promise<T> {
   } finally {
     disconnect();
     db.close();
+  }
+}
+
+/** Perubahan lewat koneksi lain tidak diketahui sinkronisasi aplikasi, jadi tertunda. */
+async function assertStandalone(): Promise<void> {
+  const databases = await indexedDB.databases();
+  if (databases.some(({ name }) => name === SYNC_DATABASE_NAME)) {
+    throw new CliError(
+      "browser",
+      `Aplikasi ini terhubung ke server. Pakai “connect ${location.origin}”.`,
+    );
   }
 }
 

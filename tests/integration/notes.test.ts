@@ -197,8 +197,9 @@ describe("NoteSession", () => {
   it("memuat ulang versi terbaru setelah konflik", async () => {
     const [here, there] = [openTab(), openTab()];
     const { id } = await pages.create(newPage());
-    const session = await open(here, id);
-    await there.notes.update(id, { archived: true });
+    const [session, theirs] = [await open(here, id), await open(there, id)];
+    theirs.edit({ title: "Baru" });
+    await theirs.flush();
     session.edit({ title: "Lama" });
     await session.flush().catch(() => undefined);
 
@@ -207,8 +208,31 @@ describe("NoteSession", () => {
     expect(session.state).toMatchObject({
       status: "saved",
       loadedVersion: 1,
-      page: { title: "Catatan", archived: true },
+      page: { title: "Baru" },
     });
+  });
+
+  it("menyatukan perubahan di bagian yang berbeda tanpa bertanya", async () => {
+    const [here, there] = [openTab(), openTab()];
+    const { id } = await pages.create(newPage({ content: textDoc("isi") }));
+    const [mine, theirs] = [await open(here, id), await open(there, id)];
+    theirs.edit({ title: "Judul mereka", tags: ["a"] });
+    await theirs.flush();
+
+    mine.edit({ content: textDoc("isi saya"), tags: ["b"] });
+    await mine.flush();
+
+    const merged = {
+      title: "Judul mereka",
+      tags: ["b", "a"],
+      content: textDoc("isi saya"),
+    };
+    expect(await pages.get(id)).toMatchObject(merged);
+    // Editor harus memuat hasilnya, dan editan berikutnya tidak dianggap bentrok lagi.
+    expect(mine.state).toMatchObject({ status: "saved", loadedVersion: 1, page: merged });
+    mine.edit({ title: "Judul saya" });
+    await mine.flush();
+    expect(await pages.get(id)).toMatchObject({ title: "Judul saya" });
   });
 
   it("menandai konflik bila catatan dihapus di tab lain", async () => {

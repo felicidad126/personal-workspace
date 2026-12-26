@@ -1,7 +1,8 @@
 import type { DomainEvent, EventBus } from "@/core/events";
-import { NotFoundError } from "@/core/errors";
+import { NotFoundError, StaleWriteError } from "@/core/errors";
 import type { ID } from "@/core/types";
 import { applyPatch, createStore, type Patch } from "@/core/utilities";
+import { mergePages } from "../model/merge-pages";
 import type { Page } from "../model/page";
 import { AutosaveQueue, type SaveStatus } from "./autosave-queue";
 import type { NoteProperties, NoteService } from "./note-service";
@@ -23,9 +24,12 @@ export class NoteSession {
   readonly #notes: NoteService;
   readonly #queue: AutosaveQueue;
   readonly #store;
+  /** Versi di database yang menjadi dasar perubahan di sesi ini. */
+  #base: Page;
 
   constructor(notes: NoteService, page: Page) {
     this.#notes = notes;
+    this.#base = page;
     this.#store = createStore<NoteSessionState>({
       page,
       status: "saved",
@@ -97,13 +101,41 @@ export class NoteSession {
   }
 
   #replace(page: Page): void {
+    this.#base = page;
     this.#store.set({ page, loadedVersion: this.state.loadedVersion + 1 });
   }
 
   async #save(): Promise<void> {
-    const { rev, updatedAt } = await this.#notes.save(this.state.page);
-    // Isi tidak ikut diganti: pengguna bisa sudah mengubahnya selama penyimpanan berjalan.
-    this.#store.set({ page: { ...this.state.page, rev, updatedAt } });
+    for (;;) {
+      try {
+        const saved = await this.#notes.save(this.state.page);
+        this.#base = saved;
+        // Isi tidak ikut diganti: pengguna bisa sudah mengubahnya selama penyimpanan berjalan.
+        const { rev, updatedAt } = saved;
+        this.#store.set({ page: { ...this.state.page, rev, updatedAt } });
+        return;
+      } catch (error) {
+        if (!(error instanceof StaleWriteError) || !(await this.#mergeLatest())) {
+          throw error;
+        }
+      }
+    }
+  }
+
+  /**
+   * Menyatukan perubahan di sesi ini dengan versi terbaru di database. Mengembalikan `false`
+   * bila keduanya mengubah bagian yang sama, sehingga pengguna yang harus memilih.
+   */
+  async #mergeLatest(): Promise<boolean> {
+    const latest = await this.#notes.get(this.#base.id);
+    if (!latest) throw new NotFoundError("pages", this.#base.id);
+    // Yang sedang diketik di sini selalu lebih baru daripada versi yang sudah tersimpan.
+    const local = { ...this.state.page, updatedAt: latest.updatedAt };
+    const { page, isConflict } = mergePages(this.#base, local, latest);
+    if (isConflict) return false;
+    this.#replace(page);
+    this.#base = latest;
+    return true;
   }
 }
 

@@ -7,15 +7,15 @@ import {
   searchIcon,
   sidebarIcon,
 } from "@/shared/components/icons";
-import type { OfflineAccess } from "@/modules/settings";
 import { mountView } from "@/shared/view";
 import type { Banner, Banners } from "./banners";
+import type { ConnectionStatus } from "./connection";
 import { isCurrentSection, NAVIGATION } from "./navigation";
 import { focusHeading } from "./router";
 
 export interface ShellOptions {
   banners: Banners;
-  offline: OfflineAccess;
+  connection: ConnectionStatus;
   workspaceName: string;
   sidebarCollapsed: boolean;
   onSidebarToggle: (collapsed: boolean) => void;
@@ -91,31 +91,20 @@ const connectionNote = (text: string): TemplateResult => html`
   </div>
 `;
 
-/** Kosong selama ada internet. */
-const describeConnection = ({ status }: OfflineAccess): string => {
-  if (navigator.onLine) return "";
-  return status === "ready"
-    ? "Offline, semua tetap berfungsi"
-    : "Offline, belum semuanya siap";
-};
-
 /** Layout tetap di sekeliling halaman: sidebar, drawer, bilah atas, dan banner. */
 export function mountShell(root: HTMLElement, options: ShellOptions): Shell {
   const store = createStore<ShellState>({
     path: "/",
     collapsed: options.sidebarCollapsed,
     banner: options.banners.current,
-    connection: describeConnection(options.offline),
+    connection: options.connection.text,
   });
   options.banners.subscribe(() => {
     store.set({ banner: options.banners.current });
   });
-  const refreshConnection = () => {
-    store.set({ connection: describeConnection(options.offline) });
-  };
-  window.addEventListener("online", refreshConnection);
-  window.addEventListener("offline", refreshConnection);
-  options.offline.subscribe(refreshConnection);
+  options.connection.subscribe(() => {
+    store.set({ connection: options.connection.text });
+  });
 
   const element = (selector: string): HTMLElement => {
     const found = root.querySelector<HTMLElement>(selector);

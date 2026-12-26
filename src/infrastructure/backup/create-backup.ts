@@ -14,9 +14,10 @@ import {
 } from "@/modules/backup/model/backup-format";
 import type { CreatedBackup, OnProgress } from "@/modules/backup/model/backup-storage";
 import type { Database } from "../database/db";
+import { keyOf } from "../database/observe-writes";
 import { runTransaction, type IdbTransaction } from "../database/transaction";
 import type { IdbAttachmentStore } from "../storage/idb-attachment-store";
-import { keyOf, ROW_SCHEMAS } from "./backup-rows";
+import { ROW_SCHEMAS } from "./backup-rows";
 import { ZipWriter } from "./zip-writer";
 
 /** Potongan kecil menjaga UI tetap bebas selama ribuan record dikompresi. */

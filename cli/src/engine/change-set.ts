@@ -1,5 +1,6 @@
 import type { DomainEvent } from "@/core/events";
 import type { Database } from "@/infrastructure/database/db";
+import { eventOf } from "@/infrastructure/database/row-events";
 import {
   runTransaction,
   type IdbTransaction,
@@ -46,23 +47,9 @@ export async function revertChanges(
   });
 }
 
-type RowEvent = Exclude<DomainEvent, { type: "workspace.restored" }>["type"];
-
-const EVENTS: Partial<Record<BackupStore, { saved: RowEvent; deleted?: RowEvent }>> = {
-  pages: { saved: "page.saved", deleted: "page.deleted" },
-  tasks: { saved: "task.saved", deleted: "task.deleted" },
-  projects: { saved: "project.saved", deleted: "project.deleted" },
-  databases: { saved: "database.saved", deleted: "database.deleted" },
-  databaseRecords: { saved: "record.saved", deleted: "record.deleted" },
-  databaseViews: { saved: "view.saved" },
-};
-
 /** Event yang akan diterbitkan service bila perubahan ini dibuat lewat aplikasi. */
 export const eventsOf = (changes: readonly RowChange[]): DomainEvent[] =>
-  changes.flatMap(({ store, key, after }) => {
-    const type = after ? EVENTS[store]?.saved : EVENTS[store]?.deleted;
-    return type ? [{ type, id: key }] : [];
-  });
+  changes.flatMap(({ store, key, after }) => eventOf(store, key, !after) ?? []);
 
 export interface ChangeSummary {
   action: "created" | "updated" | "deleted";

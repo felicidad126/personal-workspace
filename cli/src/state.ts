@@ -40,6 +40,7 @@ export const writeState = (name: string, value: unknown): Promise<void> =>
 export const selectionSchema = z.discriminatedUnion("type", [
   z.object({ type: z.literal("file"), path: z.string() }),
   z.object({ type: z.literal("browser"), url: z.string() }),
+  z.object({ type: z.literal("server"), url: z.string() }),
 ]);
 /** Workspace yang dipakai bila perintah tidak menyebutnya. */
 export type Selection = z.infer<typeof selectionSchema>;

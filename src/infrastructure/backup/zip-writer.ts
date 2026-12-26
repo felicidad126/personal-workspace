@@ -20,6 +20,7 @@ export interface ZipFileWriter {
 export class ZipWriter {
   readonly #zip: Zip;
   readonly #modifiedAt: number;
+  readonly #onChunk: ((chunk: Uint8Array<ArrayBuffer>) => void) | undefined;
   readonly #spilled: Blob[] = [];
   #pending: Uint8Array<ArrayBuffer>[] = [];
   #pendingBytes = 0;
@@ -27,8 +28,10 @@ export class ZipWriter {
   #entries = 0;
   #error: Error | undefined;
 
-  constructor(modifiedAt: number) {
+  /** Dengan `onChunk`, isinya diserahkan langsung dan `finish` mengembalikan blob kosong. */
+  constructor(modifiedAt: number, onChunk?: (chunk: Uint8Array<ArrayBuffer>) => void) {
     this.#modifiedAt = modifiedAt;
+    this.#onChunk = onChunk;
     this.#zip = new Zip((error, chunk) => {
       if (error) this.#error ??= error;
       else this.#collect(chunk);
@@ -88,6 +91,10 @@ export class ZipWriter {
     this.#totalBytes += chunk.length;
     if (this.#totalBytes > MAX_ZIP_BYTES) {
       this.#error ??= new BackupTooLargeError(`ZIP melewati ${MAX_ZIP_BYTES} byte`);
+      return;
+    }
+    if (this.#onChunk) {
+      this.#onChunk(chunk);
       return;
     }
     this.#pending.push(chunk);

@@ -166,3 +166,15 @@ export function splitWords(line: string): string[] {
   if (word !== undefined) words.push(word);
   return words;
 }
+
+export function readUrl(text: string): string {
+  const url = URL.parse(text);
+  if (url && ["http:", "https:"].includes(url.protocol)) return url.href;
+  throw new CliError(
+    "usage",
+    `“${text}” bukan alamat lengkap, misalnya http://127.0.0.1:4173.`,
+  );
+}
+
+/** Server menyajikan semuanya dari akar alamatnya. */
+export const readServerUrl = (text: string): string => new URL(readUrl(text)).origin;

@@ -106,7 +106,11 @@ export function restoreFromFile(
           case "preview": {
             if (!preview) return html``;
             const shown = preview;
-            return previewTemplate(shown, state, backup.hasUserData(shown.current), {
+            const place = backup.isShared
+              ? "di server dan semua perangkat Anda"
+              : "di perangkat ini";
+            const hasUserData = backup.hasUserData(shown.current);
+            return previewTemplate(shown, state, hasUserData, place, {
               onCancel: () => {
                 close();
               },
@@ -171,14 +175,15 @@ const previewTemplate = (
   { opened: { manifest }, current }: Preview,
   { message, isBackingUp }: RestoreState,
   hasUserData: boolean,
+  place: string,
   { onCancel, onBackUpFirst, onConfirm }: PreviewActions,
 ): TemplateResult => html`
   <p>
     Backup dibuat ${formatDateTime(manifest.createdAt)}.
     ${
       hasUserData
-        ? html`Isinya <strong>menggantikan semua data</strong> dan pengaturan di perangkat
-            ini. Tindakan ini tidak dapat dibatalkan.`
+        ? html`Isinya <strong>menggantikan semua data</strong> dan pengaturan ${place}.
+            Tindakan ini tidak dapat dibatalkan.`
         : nothing
     }
   </p>

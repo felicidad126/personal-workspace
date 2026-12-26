@@ -20,7 +20,8 @@ import {
 import type { OnProgress, OpenedBackup } from "@/modules/backup/model/backup-storage";
 import { MIGRATIONS } from "../database/migrations";
 import type { MigrationList } from "../database/migrations/migration";
-import { keyOf, pause, ROW_SCHEMAS } from "./backup-rows";
+import { keyOf } from "../database/observe-writes";
+import { pause, ROW_SCHEMAS } from "./backup-rows";
 import { migrateRows } from "./migrate-rows";
 import { ZipReader, type ZipEntry } from "./zip-reader";
 

@@ -2,6 +2,7 @@ import { PersistenceError } from "@/core/errors";
 import { STORE_NAMES, type ID, type Timestamp } from "@/core/types";
 import { BACKUP_STORES } from "@/modules/backup/model/backup-format";
 import type { OnProgress, OpenedBackup } from "@/modules/backup/model/backup-storage";
+import { SYNC_LINK_KEY } from "@/modules/sync/model/protocol";
 import type { Database } from "../database/db";
 import type { AttachmentBlob } from "../database/schema";
 import { runTransaction, type IdbTransaction } from "../database/transaction";
@@ -121,7 +122,10 @@ async function replaceEverything(
     }
 
     const meta = writable.objectStore("metadata");
+    // Tanpa ini, isi backup akan digabung dengan isi server, bukan menggantikannya.
+    const syncLink: unknown = await meta.get(SYNC_LINK_KEY);
     await meta.clear();
+    if (syncLink) await meta.put(syncLink);
     for (const [key, value] of Object.entries(metadata)) {
       await meta.put({ key, value, updatedAt: now });
     }

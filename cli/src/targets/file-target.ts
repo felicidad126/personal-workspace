@@ -1,18 +1,11 @@
-import "fake-indexeddb/auto";
-import { createHash, randomUUID } from "node:crypto";
-import { createEventBus, type DomainEvent } from "@/core/events";
+import { createHash } from "node:crypto";
 import { IdbBackupStorage } from "@/infrastructure/backup/idb-backup-storage";
-import { openDatabase, type Database } from "@/infrastructure/database/db";
-import {
-  createEngine,
-  type Engine,
-  type EngineReply,
-  type EngineRequest,
-} from "../engine/engine";
+import type { Database } from "@/infrastructure/database/db";
+import type { Engine, EngineReply, EngineRequest } from "../engine/engine";
 import { CliError } from "../errors";
 import { exists, readFileOrFail, writeFileSafely } from "../files";
 import type { History } from "../history";
-import { provideDom } from "./dom";
+import { openInMemory, type MemoryEngine } from "./memory-engine";
 import type { Target } from "./target";
 
 const digestOf = (bytes: Uint8Array): string =>
@@ -35,7 +28,7 @@ export class FileTarget implements Target {
   readonly key: string;
   readonly #path: string;
   readonly #notify: (message: string) => void;
-  #loaded: { digest: string; db: Database; engine: Engine } | undefined;
+  #loaded: (MemoryEngine & { digest: string }) | undefined;
 
   constructor(path: string, notify: (message: string) => void) {
     this.#path = path;
@@ -45,7 +38,7 @@ export class FileTarget implements Target {
 
   /** Membuat file berisi workspace kosong. */
   static async create(path: string): Promise<string> {
-    const { db, engine } = await openEmpty();
+    const { db, engine } = await openInMemory();
     try {
       const bytes = await bytesOf(engine);
       await writeFileSafely(path, bytes);
@@ -91,8 +84,8 @@ export class FileTarget implements Target {
     const digest = digestOf(original);
     if (this.#loaded?.digest === digest) return this.#loaded;
     await this.close();
-    const { db, engine } = await openEmpty(new Blob([original]));
-    return (this.#loaded = { digest, db, engine });
+    const memory = await openInMemory((db) => restore(db, new Blob([original])));
+    return (this.#loaded = { digest, ...memory });
   }
 
   async #save(
@@ -120,22 +113,11 @@ export class FileTarget implements Target {
   }
 }
 
-async function openEmpty(content?: Blob): Promise<{ db: Database; engine: Engine }> {
-  provideDom();
-  const db = await openDatabase({ name: randomUUID() });
-  try {
-    if (content) {
-      const storage = new IdbBackupStorage(db);
-      const backup = await storage.open(content, () => undefined);
-      const metadata = { lastBackupAt: backup.manifest.createdAt };
-      await storage.restore(backup, metadata, () => undefined);
-    }
-    const events = createEventBus<DomainEvent>(console.error);
-    return { db, engine: await createEngine(db, events) };
-  } catch (error) {
-    db.close();
-    throw error;
-  }
+async function restore(db: Database, content: Blob): Promise<void> {
+  const storage = new IdbBackupStorage(db);
+  const backup = await storage.open(content, () => undefined);
+  const metadata = { lastBackupAt: backup.manifest.createdAt };
+  await storage.restore(backup, metadata, () => undefined);
 }
 
 async function bytesOf(engine: Engine): Promise<Uint8Array> {

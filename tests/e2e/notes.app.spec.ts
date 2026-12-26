@@ -190,7 +190,8 @@ test("tab lain mengikuti perubahan, dan edit bersamaan tidak saling menimpa", as
   await editorOf(other).click();
   await other.keyboard.press("Control+End");
   await Promise.all([page.keyboard.type(" kiri"), other.keyboard.type(" kanan")]);
-  const conflictIn = (tab: Page) => tab.getByText("Catatan ini diubah di tab lain");
+  const conflictIn = (tab: Page) =>
+    tab.getByText("Bagian yang sama di catatan ini diubah di tempat lain");
   await expect
     .poll(async () => [
       await conflictIn(page).isVisible(),
@@ -230,7 +231,7 @@ test("catatan yang dihapus di tab lain masih dapat diselamatkan", async ({
   await other.getByRole("button", { name: "Hapus catatan" }).click();
   await expect(other.getByText("Belum ada catatan")).toBeVisible();
 
-  await expect(page.getByText("Catatan ini sudah dihapus di tab lain.")).toBeVisible();
+  await expect(page.getByText("Catatan ini sudah dihapus di tempat lain.")).toBeVisible();
   await page
     .getByRole("button", { name: "Simpan versi ini sebagai catatan baru" })
     .click();
