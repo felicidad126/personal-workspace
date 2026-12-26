@@ -15,7 +15,7 @@ import {
 import type { NoteDirectory } from "../../services/note-directory";
 import type { EditorActions } from "./block-types";
 import { ANNOUNCEMENT, handleBlockShortcut } from "./blocks";
-import { enterDetails } from "./details";
+import { backspaceInSummary, enterDetails } from "./details";
 import { attachmentFileView, attachmentImageView, pageLinkView } from "./node-views";
 import { SlashMenu } from "./slash-menu";
 
@@ -85,6 +85,7 @@ export class NoteEditor {
         },
         handleKeyDown: (_, event) => {
           if (enterDetails(this.tiptap, event)) return true;
+          if (backspaceInSummary(this.tiptap, event)) return true;
           if (handleBlockShortcut(this.tiptap, event)) return true;
           if (!event.altKey || event.key !== "F10") return false;
           options.onToolbarShortcut();

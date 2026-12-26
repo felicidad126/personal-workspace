@@ -151,7 +151,9 @@ test("backup dipulihkan utuh di profil browser kosong", async ({ page, openProfi
     .poll(() => image.evaluate((img) => (img as HTMLImageElement).naturalWidth))
     .toBe(1);
   await other.goto("/#/search?q=dinding");
-  await expect(other.getByRole("link", { name: /Rencana dapur/ })).toBeVisible();
+  await expect(
+    other.getByRole("main").getByRole("link", { name: /Rencana dapur/ }),
+  ).toBeVisible();
 });
 
 test("data yang ada diganti di semua tab, setelah boleh dibackup dulu", async ({

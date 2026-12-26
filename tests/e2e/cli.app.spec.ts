@@ -127,7 +127,7 @@ test("file yang dibuat CLI dapat dipulihkan aplikasi, dan sebaliknya", async ({
   await page.goto("/#/tasks");
   await expect(page.getByRole("checkbox", { name: "Beli cat" })).toBeVisible();
   await page.goto("/#/notes");
-  await page.getByRole("link", { name: "Rapat" }).click();
+  await page.getByRole("main").getByRole("link", { name: "Rapat" }).click();
   await expect(page.locator(".tiptap strong")).toHaveText("tebal");
   await page.goto("/#/databases");
   await expect(page.getByRole("link", { name: "Belanja" })).toBeVisible();

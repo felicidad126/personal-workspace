@@ -2,6 +2,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AttachmentService } from "@/modules/attachments";
 import { NoteEditor, type EditorActions } from "@/modules/notes/components/editor";
+import { followBlock, type Block } from "@/modules/notes/components/editor/blocks";
 import type { RichTextNode } from "@/modules/notes/model/rich-text";
 import type { NoteDirectory } from "@/modules/notes/services/note-directory";
 
@@ -43,6 +44,35 @@ const withCursor = ({ tiptap }: NoteEditor): string => {
   const before = current.textBetween(0, selection.from, "/");
   return `${before}|${current.textBetween(selection.from, current.content.size, "/")}`;
 };
+
+describe("blok yang menunya sedang terbuka", () => {
+  /** Teks blok "dua" setelah isinya diganti, atau `undefined` bila tidak lagi diikuti. */
+  const follow = (next: RichTextNode): string | undefined => {
+    const { editor: view } = edit(doc("satu", "dua", "tiga"));
+    const node = view.tiptap.state.doc.child(1);
+    const followed: (Block | undefined)[] = [];
+    view.tiptap.on("transaction", ({ transaction: { doc: current, mapping } }) => {
+      const block = followBlock({ pos: 6, node }, current, mapping);
+      if (block) expect(current.nodeAt(block.pos)).toBe(block.node);
+      followed.push(block);
+    });
+    view.replaceContent(next);
+    expect(followed).toHaveLength(1);
+    return followed[0]?.node.textContent;
+  };
+
+  it("diikuti ke letaknya yang baru", () => {
+    expect(follow(doc("baru", "sekali", "satu", "dua", "tiga"))).toBe("dua");
+    expect(follow(doc("dua", "tiga"))).toBe("dua");
+    expect(follow(doc("satu", "dua", "di antara", "tiga"))).toBe("dua");
+    expect(follow(doc("satu", "dua lagi", "tiga"))).toBe("dua lagi");
+  });
+
+  it("dilepas bila dihapus, bukan diganti blok lain", () => {
+    expect(follow(doc("satu", "tiga"))).toBeUndefined();
+    expect(follow(doc("satu"))).toBeUndefined();
+  });
+});
 
 describe("mengganti isi editor", () => {
   it("mempertahankan kursor bila yang berubah ada di sekelilingnya", () => {

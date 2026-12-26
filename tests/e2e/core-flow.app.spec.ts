@@ -112,7 +112,10 @@ test("catatan, tugas, project, dan database tetap utuh sampai di perangkat lain"
     await goOffline(context, site);
     await other.reload();
     await openSection(other, "Catatan");
-    await other.getByRole("link", { name: /Rencana dapur/ }).click();
+    await other
+      .getByRole("main")
+      .getByRole("link", { name: /Rencana dapur/ })
+      .click();
     await expect(editorOf(other)).toContainText("Keramik putih tulang");
     const image = editorOf(other).locator("img");
     await expect

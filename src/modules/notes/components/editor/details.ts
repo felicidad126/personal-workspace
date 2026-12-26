@@ -35,6 +35,27 @@ export function enterDetails(editor: Editor, event: KeyboardEvent): boolean {
   return true;
 }
 
+const graphemes = new Intl.Segmenter(undefined, { granularity: "grapheme" });
+
+/**
+ * Backspace di judul blok lipat menghapus satu huruf utuh. Tiptap menghapus satu unit
+ * UTF-16, sehingga emoji terpotong dan tersimpan sebagai huruf rusak.
+ */
+export function backspaceInSummary(editor: Editor, event: KeyboardEvent): boolean {
+  const { state, view } = editor;
+  const { $head, empty } = state.selection;
+  if (event.key !== "Backspace" || event.isComposing || !empty) return false;
+  if (event.ctrlKey || event.altKey || event.metaKey) return false;
+  if ($head.parent.type.name !== "detailsSummary" || $head.parentOffset === 0) {
+    return false;
+  }
+  const before = $head.parent.textBetween(0, $head.parentOffset);
+  const { index = 0 } = [...graphemes.segment(before)].at(-1) ?? {};
+  const from = $head.start() + index;
+  view.dispatch(state.tr.delete(from, $head.pos).scrollIntoView());
+  return true;
+}
+
 /** Letak semua blok lipat yang sedang terbuka. */
 export function openDetails({ view }: Editor): number[] {
   return [...view.dom.querySelectorAll(SELECTOR)]

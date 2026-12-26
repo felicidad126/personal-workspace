@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/core";
 import { Fragment, type Node, type NodeType, type ResolvedPos } from "@tiptap/pm/model";
 import { NodeSelection, Selection, type Transaction } from "@tiptap/pm/state";
-import { canJoin } from "@tiptap/pm/transform";
+import { canJoin, type Mapping } from "@tiptap/pm/transform";
 import type { MenuItem } from "@/shared/components/menu";
 import { openDetails, reopenDetails } from "./details";
 
@@ -37,6 +37,17 @@ export function blockAt($pos: ResolvedPos): Block | undefined {
     }
   }
   return undefined;
+}
+
+/** Blok yang sama setelah isi catatan berubah, atau `undefined` bila sudah tidak ada. */
+export function followBlock(
+  { pos, node }: Block,
+  doc: Node,
+  mapping: Mapping,
+): Block | undefined {
+  const { pos: next, deletedAfter } = mapping.mapResult(pos);
+  const current = deletedAfter ? null : doc.nodeAt(next);
+  return current?.type === node.type ? { pos: next, node: current } : undefined;
 }
 
 const selectedBlock = ({ state: { selection } }: Editor): Block | undefined =>
@@ -169,7 +180,10 @@ function remove(tr: Transaction, { pos, node }: Block): void {
   }
 }
 
-/** Tindakan untuk `find()`, atau untuk blok yang memuat kursor. */
+/**
+ * Tindakan untuk `find()`, atau untuk blok yang memuat kursor. Bloknya dicari lagi saat
+ * tindakannya dipilih, karena isinya dapat berubah selama menunya terbuka.
+ */
 export function blockItems(
   editor: Editor,
   find: () => Block | undefined = () => selectedBlock(editor),
@@ -179,8 +193,9 @@ export function blockItems(
   const canMove = (by: -1 | 1) =>
     block !== undefined && shiftedPosition(doc, block, by) !== undefined;
   const act = (action: (block: Block) => void) => () => {
-    if (!block) return;
-    action(block);
+    const current = find();
+    if (!current) return;
+    action(current);
     editor.commands.focus();
   };
   return [

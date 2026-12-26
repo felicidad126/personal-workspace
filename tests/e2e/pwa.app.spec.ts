@@ -70,7 +70,9 @@ test.describe("tanpa internet", () => {
       await direct.goto(`${site.url}${path}`);
       await expect(headingOf(direct)).toHaveText(heading);
       if (heading === "Cari") {
-        await expect(direct.getByRole("link", { name: /Resep rendang/ })).toBeVisible();
+        await expect(
+          direct.getByRole("main").getByRole("link", { name: /Resep rendang/ }),
+        ).toBeVisible();
       }
       await direct.close();
     }

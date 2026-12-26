@@ -56,10 +56,21 @@ function createFile(element: Element, id: ID): Element {
   return block;
 }
 
-/** Tautan ke halaman selalu menampilkan judulnya, jadi teks lain disimpan di depannya. */
+/**
+ * Tautan ke halaman selalu menampilkan judulnya, jadi teks lain disimpan di depannya. Judul
+ * blok lipat hanya memuat teks, jadi tautannya menjadi baris pertama isinya.
+ */
 function replacePageLink(link: Element, { id, name }: { id: ID; name: string }): void {
   const pageLink = link.ownerDocument.createElement("a");
   pageLink.dataset.pageLink = id;
+  const summary = link.closest("summary");
+  if (summary) {
+    const paragraph = link.ownerDocument.createElement("p");
+    paragraph.append(pageLink);
+    summary.after(paragraph);
+    link.replaceWith(link.textContent.trim() ? link.textContent : name);
+    return;
+  }
   const isTitle =
     !link.textContent.trim() || lettersOf(link.textContent) === lettersOf(name);
   if (isTitle) link.replaceWith(pageLink);
@@ -70,7 +81,7 @@ function replacePageLink(link: Element, { id, name }: { id: ID; name: string }):
 function replaceFileLink(link: Element, { id, name }: { id: ID; name: string }): void {
   const block = createFile(link, id);
   const isNamed = !link.textContent.trim() || link.textContent.trim() === name;
-  if (isAlone(link)) {
+  if (isAlone(link) && !link.closest("summary")) {
     link.after(block);
     if (isNamed) link.remove();
     else link.replaceWith(...link.childNodes);
@@ -92,6 +103,7 @@ function isAlone({ previousSibling, nextSibling }: Element): boolean {
 
 /** Mengeluarkan blok dari paragraf yang memuatnya; teks di kedua sisinya tetap terpisah. */
 function liftBlock(block: Element): void {
+  block.closest("summary")?.after(block);
   for (
     let parent = block.parentElement;
     parent && SPLITTABLE.has(parent.tagName);

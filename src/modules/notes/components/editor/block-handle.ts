@@ -1,9 +1,16 @@
-import type { Editor } from "@tiptap/core";
+import type { Editor, EditorEvents } from "@tiptap/core";
 import { html, nothing, type TemplateResult } from "lit-html";
 import { styleMap } from "lit-html/directives/style-map.js";
 import { gripIcon } from "@/shared/components/icons";
 import { menuButton } from "@/shared/components/menu";
-import { blockAt, blockItems, dropPosition, moveBlock, type Block } from "./blocks";
+import {
+  blockAt,
+  blockItems,
+  dropPosition,
+  followBlock,
+  moveBlock,
+  type Block,
+} from "./blocks";
 
 const MENU_ID = "block-handle";
 /** Gerakan yang lebih pendek dari ini adalah klik yang membuka menunya. */
@@ -40,13 +47,12 @@ export class BlockHandle {
     this.#editor = editor;
     this.#host = host;
     this.#redraw = redraw;
-    editor.on("update", () => {
-      this.#cancel();
-      this.#show(undefined);
-    });
+    // Bukan `update`, yang tidak dikirim saat isinya datang dari perangkat atau tab lain.
+    editor.on("transaction", this.#follow);
   }
 
   destroy(): void {
+    this.#editor.off("transaction", this.#follow);
     this.#cancel();
   }
 
@@ -90,7 +96,7 @@ export class BlockHandle {
           className: "block-grip",
           title: "Seret untuk memindahkan, klik untuk pilihan",
           content: html`${gripIcon}<span class="visually-hidden">Tindakan blok</span>`,
-          items: () => blockItems(this.#editor, () => block),
+          items: () => blockItems(this.#editor, () => this.#hovered),
         })}
       </div>
       ${this.#marker(area)}
@@ -210,6 +216,24 @@ export class BlockHandle {
       });
     this.#redraw();
   }
+
+  /**
+   * Isi berubah, jadi letak yang disimpan tidak berlaku lagi. Selama menunya terbuka,
+   * bloknya diikuti, agar tindakan yang dipilih tidak mengenai blok lain.
+   */
+  readonly #follow = ({
+    transaction,
+    appendedTransactions,
+  }: EditorEvents["transaction"]): void => {
+    const transactions = [transaction, ...appendedTransactions];
+    if (!transactions.some(({ docChanged }) => docChanged)) return;
+    this.#cancel();
+    let block = this.#isMenuOpen() ? this.#hovered : undefined;
+    for (const { doc, mapping } of transactions) {
+      block = block && followBlock(block, doc, mapping);
+    }
+    this.#show(block);
+  };
 
   #show(block: Block | undefined): void {
     if (block?.pos === this.#hovered?.pos && block?.node === this.#hovered?.node) return;

@@ -103,6 +103,21 @@ test("checklist dicentang, dilanjutkan dengan Enter, dan tersimpan", async ({ pa
   await expect(page.getByRole("checkbox", { name: "Selesai: Kuas" })).not.toBeChecked();
 });
 
+test("Backspace di judul blok lipat menghapus satu huruf utuh", async ({ page }) => {
+  await createNote(page, "Emoji");
+  await insertBlock(page, "lipat");
+  await page.keyboard.type("Ide 👩‍💻💡");
+  const summary = editorOf(page).locator("summary");
+  await page.keyboard.press("Backspace");
+  await expect(summary).toHaveText("Ide 👩‍💻");
+  await page.keyboard.press("Backspace");
+  await expect(summary).toHaveText("Ide");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.press("Backspace");
+  await page.keyboard.type("!");
+  await expect(summary).toHaveText("Id!");
+});
+
 test("blok lipat ditulis, ditutup, dan dibuka lagi", async ({ page }) => {
   await createNote(page, "Lipat");
   await insertBlock(page, "lipat");
@@ -228,6 +243,34 @@ test("Escape membatalkan geseran, dan klik pada pegangan membuka menunya", async
   await expectBlocks(page, ["p Dua", "p Dua", "p Tiga"]);
 });
 
+test("menu blok yang terbuka mengikuti bloknya saat tab lain mengubah catatan", async ({
+  page,
+  context,
+}) => {
+  await createNote(page, "Dua tab");
+  for (const text of ["Satu", "Dua", "Tiga"]) {
+    await page.keyboard.type(text);
+    await page.keyboard.press("Enter");
+  }
+  await expectSaved(page);
+  await editorOf(page).getByText("Dua").hover();
+  await gripOf(page).click();
+  const remove = page.getByRole("menuitem", { name: "Hapus blok" });
+  await expect(remove).toBeVisible();
+
+  const other = await context.newPage();
+  await other.goto(page.url());
+  await editorOf(other).getByText("Satu").click();
+  await other.keyboard.press("End");
+  await other.keyboard.press("Enter");
+  await other.keyboard.type("Dari tab lain");
+  await expectBlocks(page, ["p Satu", "p Dari tab lain", "p Dua", "p Tiga"]);
+
+  await remove.click();
+  await expectBlocks(page, ["p Satu", "p Dari tab lain", "p Tiga"]);
+  await expectBlocks(other, ["p Satu", "p Dari tab lain", "p Tiga"]);
+});
+
 test("blok dipindahkan tanpa tetikus, lewat pintasan dan menu", async ({ page }) => {
   await createNote(page, "Papan ketik");
   for (const text of ["Satu", "Dua"]) {
@@ -240,6 +283,9 @@ test("blok dipindahkan tanpa tetikus, lewat pintasan dan menu", async ({ page })
   // Di ujung tidak terjadi apa-apa.
   await page.keyboard.press("Alt+Shift+ArrowUp");
   await expectBlocks(page, ["p Tiga", "p Satu", "p Dua"]);
+  await expect(
+    page.getByRole("status").filter({ hasText: "Blok dipindahkan ke urutan 1 dari" }),
+  ).toHaveCount(1);
   // Kursor ikut bersama bloknya.
   await page.keyboard.type("!");
   await page.keyboard.press("Alt+Shift+ArrowDown");

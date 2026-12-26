@@ -164,6 +164,32 @@ describe("importArchive", () => {
     expect(await services.attachments.list()).toHaveLength(2);
   });
 
+  it("menjaga judul blok lipat yang memuat tautan dan gambar", async () => {
+    const summary =
+      '<img src="files/a/foto.png"> Lihat <a href="Resep.md">resepnya</a> atau <a href="files/b/manual.pdf">manual.pdf</a>';
+    const result = await importZip({
+      "Induk.md": `# Induk\n\n<details>\n<summary>${summary}</summary>\n\nIsinya\n\n</details>`,
+      "Resep.md": "# Resep",
+      "files/a/foto.png": PNG_BYTES,
+      "files/b/manual.pdf": "%PDF-1.7 isi",
+    });
+    expect(result).toMatchObject({ attachments: 2, skipped: [] });
+
+    const pages = await pagesByTitle();
+    const [details] = pages.get("Induk")?.content.content ?? [];
+    const [title, content] = details?.content ?? [];
+    expect(title && plainTextOf(title).trim()).toBe("Lihat resepnya atau manual.pdf");
+    expect(new Set(content?.content?.map(({ type }) => type))).toEqual(
+      new Set(["attachmentImage", "attachmentFile", "paragraph"]),
+    );
+    expect([...walkNodes(content ?? { type: "doc" })]).toContainEqual(
+      expect.objectContaining({
+        type: "pageLink",
+        attrs: { pageId: pages.get("Resep")?.id },
+      }),
+    );
+  });
+
   it("tidak mempercayai ID yang tertulis di dalam file", async () => {
     await importZip({
       "A.html":
