@@ -5,17 +5,24 @@ import { ZipReader, type ZipEntry } from "./zip-reader";
 /** Membuka ZIP dari program lain, misalnya hasil ekspor Docmost. */
 export async function openArchive(file: Blob): Promise<Archive> {
   const zip = await readable(ZipReader.open(file));
+  const files = new Map<string, ZipEntry>();
+  for (const [path, entry] of zip.entries) {
+    if (!path.endsWith("/")) files.set(tidyPath(path), entry);
+  }
   const entryAt = (path: string): ZipEntry => {
-    const entry = zip.entries.get(path);
+    const entry = files.get(path);
     if (!entry) throw new RangeError(`${path} tidak ada di dalam ZIP`);
     return entry;
   };
   return {
-    files: new Map([...zip.entries].filter(([path]) => !path.endsWith("/"))),
+    files,
     readText: (path) => readable(zip.readText(entryAt(path))),
     readBlob: (path) => readable(zip.readBlob(entryAt(path), "")),
   };
 }
+
+/** Docmost menulis lampirannya sebagai `/files/…` dan `Halaman//files/…`. */
+const tidyPath = (path: string): string => path.split("/").filter(Boolean).join("/");
 
 /** Pesan `ImportError` berbicara tentang backup, jadi diganti untuk ZIP biasa. */
 async function readable<T>(work: Promise<T>): Promise<T> {

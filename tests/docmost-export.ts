@@ -42,7 +42,10 @@ const details = (position: string, day: number) => ({
   updatedAt: `2026-0${day}-02T00:00:00.000Z`,
 });
 
-/** Ekspor satu space Docmost, dengan bentuk yang sama seperti buatan `export.service.ts`. */
+/**
+ * Ekspor satu space Docmost, dengan bentuk yang sama seperti buatan `export.service.ts`,
+ * termasuk garis miring di depan dan ganda pada letak lampirannya.
+ */
 export const docmostFiles = (): Record<string, string | Uint8Array> => ({
   "Panduan Server/": "",
   "Panduan Server.md": [
@@ -56,12 +59,12 @@ export const docmostFiles = (): Record<string, string | Uint8Array> => ({
     "Lihat catatan kaki[^1].",
     "[^1]: Sumber",
   ].join("\n\n"),
-  "files/0193a/denah rak.png": PNG_BYTES,
-  "files/0193b/manual.pdf": strToU8("%PDF-1.7 isi"),
-  "files/0193c/diagram.drawio.svg": "<svg xmlns='http://www.w3.org/2000/svg'/>",
+  "/files/0193a/denah rak.png": PNG_BYTES,
+  "/files/0193b/manual.pdf": strToU8("%PDF-1.7 isi"),
+  "/files/0193c/diagram.drawio.svg": "<svg xmlns='http://www.w3.org/2000/svg'/>",
   "Panduan Server/Pasang & atur.md":
     "# Pasang & atur\n\nKembali ke [Panduan Server](../Panduan%20Server.md).\n\n![](files/0193c/diagram.drawio.svg)\n\n![](files/0193d/hilang.png)",
-  "Panduan Server/files/0193c/diagram.drawio.svg":
+  "Panduan Server//files/0193c/diagram.drawio.svg":
     "<svg xmlns='http://www.w3.org/2000/svg'/>",
   "Panduan Server/Cadangan.md": "# Cadangan\n\n```sh\n:::info\n[^1]: tetap\n```",
   "Resep.md": "# Resep\n\nNasi goreng, lihat [Panduan Server](Panduan%20Server.md)",
