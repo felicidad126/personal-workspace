@@ -25,6 +25,7 @@ Yang tidak ikut:
 - Diagram Draw.io dan Excalidraw, karena berupa SVG yang dapat membawa skrip. Yang terlewat disebutkan setelah impor selesai.
 - Ikon halaman, komentar, dan riwayat.
 - Warna kotak info; isinya menjadi kutipan. Rumus dan catatan kaki tetap berupa teks.
+- Checklist di dalam checklist. Ekspor Markdown Docmost menyatukan teksnya menjadi satu butir; untuk halaman seperti itu, pilih **HTML** saat mengekspor.
 
 ZIP berisi Markdown atau HTML dari aplikasi lain juga dapat diimpor, dengan susunan folder sebagai susunan halamannya.
 

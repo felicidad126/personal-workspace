@@ -604,5 +604,6 @@ TypeScript ditahan di 6.0 karena `typescript-eslint` 8 belum mendukung versi 7.
 | 72 | Menu `/` dan pegangan blok dibuat sendiri, tanpa `@tiptap/suggestion` dan `extension-drag-handle` (2026-12-26) | Menunya di-render lit-html seperti bagian UI lain dan memakai menu yang sudah ada, tanpa dependency tambahan |
 | 73 | ZIP dari Docmost diimpor langsung, tanpa dibongkar dulu (2026-12-26) | Susunan halaman, gambar, dan tautan antar halaman hanya diketahui bila semua filenya dibaca bersama |
 | 74 | Diagram SVG tidak diimpor, tetapi disebutkan di hasil impor (2026-12-26) | SVG dapat membawa skrip; membersihkannya membutuhkan sanitizer tersendiri |
+| 75 | Isi daftar bernomor yang menjorok 2 spasi tetap dianggap anaknya saat impor (2026-12-27) | Docmost menulisnya begitu, sedangkan Markdown butuh selebar nomornya. Tanpa ini anak daftarnya terlepas dan nomornya bergeser |
 
 Perubahan berikutnya ditambahkan sebagai baris baru dengan tanggal; baris lama tidak dihapus.

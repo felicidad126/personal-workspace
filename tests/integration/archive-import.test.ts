@@ -130,6 +130,63 @@ describe("impor ekspor Docmost", () => {
       ":::info [^1]: tetap",
     );
   });
+
+  it("membawa satu halaman beserta subhalamannya dengan nama apa adanya", async () => {
+    const page = (position: string, parentPath: string | null) => ({
+      position,
+      parentPath,
+    });
+    const result = await importZip({
+      "Kumpulan Resep.md": [
+        "# Kumpulan Resep",
+        "| Resep | Porsi |\n| --- | --- |\n| [Kue 1/2](Kumpulan%20Resep/Kue%2012%20%28manis%2C%20asin%29.md) | 1–2 |",
+        "1. Siapkan\n  - tepung\n    1. ayak\n2. Panggang\n  1. panaskan\n3. Sajikan",
+      ].join("\n\n"),
+      "docmost-metadata.json": JSON.stringify({
+        source: "docmost",
+        version: "0.98.1",
+        pages: {
+          "Kumpulan%20Resep.md": page("aF9TS", null),
+          "Kumpulan%20Resep/Untuk%201%E2%80%932%20orang.md": page(
+            "aD82N",
+            "Kumpulan%20Resep.md",
+          ),
+          "Kumpulan%20Resep/Kue%2012%20(manis%2C%20asin).md": page(
+            "a14yP",
+            "Kumpulan%20Resep.md",
+          ),
+        },
+      }),
+      "Kumpulan Resep/": "",
+      "Kumpulan Resep/Untuk 1–2 orang.md": "# Untuk 1–2 orang\n\nSedikit",
+      "Kumpulan Resep/Kue 12 (manis, asin).md": "# Kue 1/2 (manis, asin)\n\nBanyak",
+    });
+
+    const tree = new PageTree(await services.notes.list());
+    expect(tree.roots.map(({ title }) => title)).toEqual(["Kumpulan Resep"]);
+    expect(tree.descendantsOf(result.rootId).map(({ title }) => title)).toEqual([
+      "Kue 1/2 (manis, asin)",
+      "Untuk 1–2 orang",
+    ]);
+
+    const pages = await pagesByTitle();
+    const root = pages.get("Kumpulan Resep");
+    const cake = pages.get("Kue 1/2 (manis, asin)");
+    if (!root || !cake) throw new Error("halaman tidak lengkap");
+    expect(nodesOf(root, "pageLink").map(({ attrs }) => attrs?.pageId)).toEqual([
+      cake.id,
+    ]);
+    expect(typesOf(root)).toEqual(["table", "orderedList"]);
+    expect(
+      nodesOf(root, "orderedList").map(({ content }) =>
+        content?.map((item) => plainTextOf(item)),
+      ),
+    ).toEqual([
+      ["Siapkan tepung ayak", "Panggang panaskan", "Sajikan"],
+      ["ayak"],
+      ["panaskan"],
+    ]);
+  });
 });
 
 describe("importArchive", () => {

@@ -1,4 +1,5 @@
 import MarkdownIt from "markdown-it";
+import { alignOrderedLists } from "./list-indent";
 
 // HTML di dalam Markdown diizinkan karena melewati skema yang sama dengan impor HTML.
 const markdown = new MarkdownIt({ html: true, linkify: true });
@@ -67,4 +68,5 @@ markdown.block.ruler.before("reference", "footnote", (state, line, _end, silent)
   return true;
 });
 
-export const renderMarkdown = (source: string): string => markdown.render(source);
+export const renderMarkdown = (source: string): string =>
+  markdown.render(alignOrderedLists(source));
