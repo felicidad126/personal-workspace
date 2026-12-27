@@ -6,10 +6,13 @@ import { expect, type Page } from "@playwright/test";
 import { expectAccessible } from "./audit";
 import { PASSWORD, WorkspaceServer } from "./server";
 import {
+  bannerOf,
   editorOf,
   expectSaved,
+  fakeStorage,
   headingOf,
   mainOf,
+  offerInstall,
   overflowOf,
   PNG,
   readStore,
@@ -303,6 +306,45 @@ test("perubahan lewat CLI langsung tampil di aplikasi", async ({
   } finally {
     await rm(home, { recursive: true });
   }
+});
+
+test("ajakan memasang dan Pengaturan menyebut bahwa catatannya ada di server", async ({
+  openDevice,
+}) => {
+  const page = await openDevice();
+  await fakeStorage(page, { persisted: false, usage: 1 });
+  await page.reload();
+  await expect(headingOf(page)).toHaveText("Dasbor");
+  await offerInstall(page);
+  await expect(bannerOf(page)).toContainText("Catatan Anda tersimpan di server.");
+  await expect(bannerOf(page)).not.toContainText("menghapus");
+  await expect(bannerOf(page).getByRole("button", { name: "Pasang" })).toBeVisible();
+
+  await page.getByRole("link", { name: "Pengaturan", exact: true }).click();
+  await expect(page.getByText("Sementara")).toBeVisible();
+  await expect(
+    page.getByText("browser dapat menghapus salinannya di sini, termasuk tulisan"),
+  ).toBeVisible();
+});
+
+test("petunjuk memasang di Safari tidak meminta backup, karena datanya ada di server", async ({
+  openDevice,
+}) => {
+  const page = await openDevice();
+  await page.addInitScript(() => {
+    Object.defineProperty(Navigator.prototype, "vendor", {
+      get: () => "Apple Computer, Inc.",
+    });
+    Object.defineProperty(Navigator.prototype, "userAgent", {
+      get: () => "Mozilla/5.0 (iPhone)",
+    });
+  });
+  await page.reload();
+  await expect(bannerOf(page)).toContainText("Catatan Anda tersimpan di server.");
+  await page.getByRole("button", { name: "Lihat caranya" }).click();
+  const guide = page.getByRole("dialog", { name: "Pasang aplikasi" });
+  await expect(guide).toContainText("Masuk sekali lagi di sana");
+  await expect(guide).not.toContainText("backup");
 });
 
 test.describe("dengan service worker", () => {

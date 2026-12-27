@@ -23,6 +23,7 @@ import { mountSearchPage } from "@/modules/search";
 import type { Unmount } from "@/shared/view";
 import type { NoteActions } from "@/modules/notes";
 import type { BackupUi } from "./backup";
+import { COMMIT } from "./build";
 import type { Route } from "./router";
 import type { Services } from "./services";
 import { applyTheme } from "./theme";
@@ -192,6 +193,7 @@ export function createModuleRoutes(
             install: services.install,
             offline: services.serviceWorker,
             appVersion: APP_VERSION,
+            commit: COMMIT,
           },
           onThemeChange: applyTheme,
           onError,

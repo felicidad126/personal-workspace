@@ -1,5 +1,6 @@
 import { html, type TemplateResult } from "lit-html";
 import { createStore } from "@/core/utilities";
+import { formatDateTime } from "@/shared/format";
 import { mountView, type Unmount } from "@/shared/view";
 import { isManualInstall, type InstallMethod } from "../model/app-installer";
 import type { OfflineAccess, OfflineStatus } from "../model/offline-access";
@@ -10,6 +11,10 @@ export interface AppSectionDeps {
   install: InstallService;
   offline: OfflineAccess;
   appVersion: string;
+  /** Commit yang dibangun, bila diketahui. */
+  commit: { id: string; date: number } | undefined;
+  /** Datanya juga ada di server, bukan hanya di perangkat ini. */
+  isShared: boolean;
   onError: (error: unknown) => void;
 }
 
@@ -26,8 +31,12 @@ const OFFLINE_TEXTS: Record<OfflineStatus, { label: string; explanation: string 
   },
 };
 
-const installDetails = (method: InstallMethod, onInstall: () => void): TemplateResult => {
-  if (isManualInstall(method)) return installGuide(method);
+const installDetails = (
+  method: InstallMethod,
+  isShared: boolean,
+  onInstall: () => void,
+): TemplateResult => {
+  if (isManualInstall(method)) return installGuide(method, isShared);
   switch (method) {
     case "installed":
       return html`<strong>Terpasang</strong>`;
@@ -46,7 +55,7 @@ const installDetails = (method: InstallMethod, onInstall: () => void): TemplateR
 /** Kesiapan offline, pemasangan aplikasi, dan versi. */
 export function mountAppSection(
   root: HTMLElement,
-  { install, offline, appVersion, onError }: AppSectionDeps,
+  { install, offline, appVersion, commit, isShared, onError }: AppSectionDeps,
 ): Unmount {
   const read = () => ({ method: install.method, offline: offline.status });
   const store = createStore(read());
@@ -71,14 +80,17 @@ export function mountAppSection(
         <div>
           <dt>Pemasangan</dt>
           <dd class="install-details">
-            ${installDetails(state.method, () => {
+            ${installDetails(state.method, isShared, () => {
               install.install().catch(onError);
             })}
           </dd>
         </div>
         <div>
           <dt>Versi</dt>
-          <dd>${appVersion}</dd>
+          <dd>
+            <strong>${appVersion}</strong>
+            ${commit && html`<p>Commit ${commit.id}, ${formatDateTime(commit.date)}</p>`}
+          </dd>
         </div>
       </dl>
     `,

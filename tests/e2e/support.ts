@@ -401,3 +401,33 @@ export async function pressTab(page: Page): Promise<void> {
       }),
   );
 }
+
+export const bannerOf = (page: Page) => page.locator(".banner");
+
+/** Mengganti jawaban browser tentang penyimpanannya sebelum aplikasi dimuat. */
+export const fakeStorage = (page: Page, status: { persisted: boolean; usage: number }) =>
+  page.addInitScript(({ persisted, usage }) => {
+    let isPersisted = persisted;
+    Object.assign(StorageManager.prototype, {
+      persisted: () => Promise.resolve(isPersisted),
+      persist: () => {
+        // Seperti Chromium, izin diberikan setelah aplikasinya terpasang.
+        isPersisted ||= "isAppInstalled" in window;
+        return Promise.resolve(isPersisted);
+      },
+      estimate: () => Promise.resolve({ usage, quota: 1_000_000_000 }),
+    });
+  }, status);
+
+/** Browser menawarkan pemasangan aplikasi ini. */
+export const offerInstall = (page: Page) =>
+  page.evaluate(() => {
+    const offer = new Event("beforeinstallprompt", { cancelable: true });
+    Object.assign(offer, {
+      prompt: () => {
+        document.body.dataset["prompted"] = String(offer.defaultPrevented);
+        return Promise.resolve();
+      },
+    });
+    window.dispatchEvent(offer);
+  });

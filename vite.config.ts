@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 import { defineConfig, type Plugin } from "vite";
@@ -103,10 +104,27 @@ self.addEventListener("activate", (event) => {
   };
 }
 
+/** Asal build ini, yang tampil di Pengaturan. Kosong bila foldernya bukan hasil clone. */
+function readCommit(): { id: string; date: number } | null {
+  try {
+    const [id = "", seconds] = execFileSync(
+      "git",
+      ["show", "--no-patch", "--abbrev=7", "--format=%h %ct", "HEAD"],
+      { cwd: import.meta.dirname, encoding: "utf8", stdio: ["ignore", "pipe", "ignore"] },
+    )
+      .trim()
+      .split(" ");
+    return { id, date: Number(seconds) * 1000 };
+  } catch {
+    return null;
+  }
+}
+
 export default defineConfig(({ mode }) => ({
   // Path relatif agar build dapat dipasang di subfolder static hosting mana pun.
   base: "./",
   build: { outDir: mode === "server" ? "dist-server/app" : "dist" },
+  define: { __COMMIT__: JSON.stringify(readCommit()) },
   // FlexSearch memakai `import.meta`, yang tidak ada di format bawaan worker.
   worker: { format: "es" },
   resolve: {

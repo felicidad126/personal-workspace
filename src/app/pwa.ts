@@ -153,29 +153,39 @@ export function warnWhenStorageIsNearlyFull({
   draw();
 }
 
+/** Di mode server, hanya tulisan yang belum terkirim yang dapat hilang bersama browser. */
+const SHARED_INVITE =
+  "Catatan Anda tersimpan di server. Pasang aplikasi ini agar tulisan yang belum terkirim juga lebih aman.";
+
 export async function inviteToInstall({
   banners,
+  backup: { isShared },
   install,
   storage,
   onError,
-}: Pick<PwaDeps, "banners" | "install" | "storage" | "onError">): Promise<void> {
+}: Pick<
+  PwaDeps,
+  "banners" | "backup" | "install" | "storage" | "onError"
+>): Promise<void> {
   let isDismissed = await install.isInviteDismissed();
 
   const inviteFor = (method: InstallMethod): Banner => ({
     ...(isManualInstall(method)
       ? {
-          message:
-            "Browser ini dapat menghapus data situs yang lama tidak dibuka. Pasang aplikasi ini agar datanya lebih aman.",
+          message: isShared
+            ? SHARED_INVITE
+            : "Browser ini dapat menghapus data situs yang lama tidak dibuka. Pasang aplikasi ini agar datanya lebih aman.",
           action: {
             label: "Lihat caranya",
             run: () => {
-              openInstallGuide(method).catch(onError);
+              openInstallGuide(method, isShared).catch(onError);
             },
           },
         }
       : {
-          message:
-            "Browser dapat menghapus data ini saat ruang perangkat menipis. Pasang aplikasi ini agar datanya lebih aman.",
+          message: isShared
+            ? SHARED_INVITE
+            : "Browser dapat menghapus data ini saat ruang perangkat menipis. Pasang aplikasi ini agar datanya lebih aman.",
           action: {
             label: "Pasang",
             run: () => {

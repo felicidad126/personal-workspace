@@ -337,7 +337,7 @@ event domain ─> SearchService ─> SearchSource.get / batches ─> repository
 - Pemeriksaan versi baru berjalan saat aplikasi dimuat, dan saat terlihat kembali paling sering sekali sejam.
 - Tidak ada runtime caching untuk request jaringan karena aplikasi tidak memanggil API.
 - `app/banners.ts` menampilkan satu banner pada satu waktu, menurut prioritas: koneksi database terputus, versi baru, penyimpanan hampir penuh (80%), pengingat backup, ajakan memasang.
-- Ajakan memasang selalu ditampilkan di Safari dan browser iOS, dan di browser lain hanya bila penyimpanan belum permanen. WebKit memisahkan data aplikasi terpasang dari Safari, jadi petunjuknya menyebut backup lalu restore.
+- Ajakan memasang selalu ditampilkan di Safari dan browser iOS, dan di browser lain hanya bila penyimpanan belum permanen. WebKit memisahkan data aplikasi terpasang dari Safari, jadi petunjuknya menyebut backup lalu restore. Di mode server petunjuknya cukup masuk sekali lagi, dan ajakannya menyebut bahwa catatannya sudah ada di server.
 
 ### 7.5 Storage durability
 
@@ -605,5 +605,6 @@ TypeScript ditahan di 6.0 karena `typescript-eslint` 8 belum mendukung versi 7.
 | 73 | ZIP dari Docmost diimpor langsung, tanpa dibongkar dulu (2026-12-26) | Susunan halaman, gambar, dan tautan antar halaman hanya diketahui bila semua filenya dibaca bersama |
 | 74 | Diagram SVG tidak diimpor, tetapi disebutkan di hasil impor (2026-12-26) | SVG dapat membawa skrip; membersihkannya membutuhkan sanitizer tersendiri |
 | 75 | Isi daftar bernomor yang menjorok 2 spasi tetap dianggap anaknya saat impor (2026-12-27) | Docmost menulisnya begitu, sedangkan Markdown butuh selebar nomornya. Tanpa ini anak daftarnya terlepas dan nomornya bergeser |
+| 76 | Pengaturan menampilkan commit yang dibangun, di samping nomor versi (2026-12-27) | Nomor versi hanya berganti saat rilis, sehingga tidak menunjukkan apakah perangkat sudah memakai pembaruan terakhir. Akibatnya setiap commit menghasilkan versi baru, juga yang hanya mengubah dokumentasi |
 
 Perubahan berikutnya ditambahkan sebagai baris baru dengan tanggal; baris lama tidak dihapus.

@@ -22,7 +22,7 @@ interface SettingsPageDeps {
   onReminderChange: () => void;
   /** Ada bila data ini mengikuti sebuah server. */
   mountSync?: (root: HTMLElement) => Unmount;
-  app: Omit<AppSectionDeps, "onError">;
+  app: Omit<AppSectionDeps, "isShared" | "onError">;
   onThemeChange: (theme: Theme) => void;
   onError: (error: unknown) => void;
 }
@@ -45,7 +45,23 @@ const usageText = ({ usage, quota }: StorageStatus): string => {
   return `${formatBytes(usage)} dari sekitar ${formatBytes(quota)}`;
 };
 
-const storageDetails = (status: StorageStatus): TemplateResult => html`
+/** Di mode server, hanya tulisan yang belum terkirim yang dapat hilang bersama browser. */
+const PROTECTION_TEXTS = {
+  device: {
+    persisted:
+      "Browser tidak akan menghapus data ini secara otomatis. Data tetap hilang bila Anda membersihkan data situs.",
+    temporary:
+      "Browser dapat menghapus data ini saat ruang perangkat menipis. Izin permanen diminta lagi setiap kali aplikasi dibuka.",
+  },
+  server: {
+    persisted:
+      "Catatan Anda tersimpan di server. Browser juga tidak akan menghapus salinannya di sini secara otomatis. Bila Anda membersihkan data situs, hanya tulisan yang belum terkirim yang hilang.",
+    temporary:
+      "Catatan Anda tersimpan di server. Saat ruang perangkat menipis, browser dapat menghapus salinannya di sini, termasuk tulisan yang belum terkirim. Izin permanen diminta lagi setiap kali aplikasi dibuka.",
+  },
+} as const;
+
+const storageDetails = (status: StorageStatus, isShared: boolean): TemplateResult => html`
   <dl class="details">
     <div>
       <dt>Perlindungan data</dt>
@@ -53,9 +69,9 @@ const storageDetails = (status: StorageStatus): TemplateResult => html`
         <strong>${status.persisted ? "Permanen" : "Sementara"}</strong>
         <p>
           ${
-            status.persisted
-              ? "Browser tidak akan menghapus data ini secara otomatis. Data tetap hilang bila Anda membersihkan data situs."
-              : "Browser dapat menghapus data ini saat ruang perangkat menipis. Izin permanen diminta lagi setiap kali aplikasi dibuka."
+            PROTECTION_TEXTS[isShared ? "server" : "device"][
+              status.persisted ? "persisted" : "temporary"
+            ]
           }
         </p>
       </dd>
@@ -69,6 +85,7 @@ const storageDetails = (status: StorageStatus): TemplateResult => html`
 
 export function mountSettingsPage(root: HTMLElement, deps: SettingsPageDeps): Unmount {
   const { settings, storage, attachments, app, onThemeChange, onError } = deps;
+  const { isShared } = deps.backup;
   const store = createStore<SettingsPageState>({
     theme: settings.current.theme,
     storage: storage.status,
@@ -122,7 +139,7 @@ export function mountSettingsPage(root: HTMLElement, deps: SettingsPageDeps): Un
                 : "Semua data disimpan di browser ini, tidak dikirim ke mana pun."
             }
           </p>
-          ${state.storage ? storageDetails(state.storage) : nothing}
+          ${state.storage ? storageDetails(state.storage, isShared) : nothing}
           <div class="field">
             <button
               class="button"
@@ -165,7 +182,7 @@ export function mountSettingsPage(root: HTMLElement, deps: SettingsPageDeps): Un
       onRestored: deps.onRestored,
       onError,
     }),
-    mountAppSection(sectionOf("app"), { ...app, onError }),
+    mountAppSection(sectionOf("app"), { ...app, isShared, onError }),
   ];
   storage.refresh().catch(onError);
 

@@ -1,10 +1,13 @@
 import { expect, type Page } from "@playwright/test";
 import {
+  bannerOf,
   breakSaving,
   editorOf,
   expectEditorFocused,
   expectSaved,
+  fakeStorage,
   headingOf,
+  offerInstall,
   overflowOf,
   PNG,
   readStore,
@@ -16,8 +19,6 @@ import {
 } from "./support";
 
 test.use({ serviceWorkers: "allow" });
-
-const bannerOf = (page: Page) => page.locator(".banner");
 
 /** Membuka aplikasi dan menunggu sampai semua filenya tersimpan. */
 async function visit(page: Page, url: string): Promise<void> {
@@ -124,6 +125,7 @@ test.describe("tanpa internet", () => {
     const section = page.locator('[data-section="app"]');
     await expect(section).toContainText("Aplikasi ini dapat dibuka tanpa internet.");
     await expect(section).toContainText(/Versi\s*\d+\.\d+\.\d+/);
+    await expect(section).toContainText(/Commit [0-9a-f]{7,}, \d+ \S+ \d{4}/);
   });
 });
 
@@ -262,33 +264,6 @@ test.describe("versi baru", () => {
     await expect(editorOf(page)).toHaveText("awal dan akhir");
   });
 });
-
-/** Mengganti jawaban browser tentang penyimpanannya sebelum aplikasi dimuat. */
-const fakeStorage = (page: Page, status: { persisted: boolean; usage: number }) =>
-  page.addInitScript(({ persisted, usage }) => {
-    let isPersisted = persisted;
-    Object.assign(StorageManager.prototype, {
-      persisted: () => Promise.resolve(isPersisted),
-      persist: () => {
-        // Seperti Chromium, izin diberikan setelah aplikasinya terpasang.
-        isPersisted ||= "isAppInstalled" in window;
-        return Promise.resolve(isPersisted);
-      },
-      estimate: () => Promise.resolve({ usage, quota: 1_000_000_000 }),
-    });
-  }, status);
-
-const offerInstall = (page: Page) =>
-  page.evaluate(() => {
-    const offer = new Event("beforeinstallprompt", { cancelable: true });
-    Object.assign(offer, {
-      prompt: () => {
-        document.body.dataset["prompted"] = String(offer.defaultPrevented);
-        return Promise.resolve();
-      },
-    });
-    window.dispatchEvent(offer);
-  });
 
 test.describe("ajakan memasang", () => {
   test("memakai dialog browser, dan hilang setelah terpasang", async ({ page }) => {

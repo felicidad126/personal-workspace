@@ -155,7 +155,7 @@ npm run build:cli    # bila CLI-nya dipakai
 systemctl --user restart personal-workspace
 ```
 
-Perangkat yang sedang membuka aplikasinya diminta memuat ulang. Tulisan yang belum terkirim tetap ada dan dikirim setelahnya.
+Di setiap perangkat, buka aplikasinya dan tekan **Perbarui** saat muncul pesan "Versi baru aplikasi ini sudah siap."; memuat ulang saja masih membuka versi lama. Pengaturan → Aplikasi → Versi menunjukkan commit yang sedang dipakai, yang dapat dicocokkan dengan `git log -1`. Tulisan yang belum terkirim tetap ada dan dikirim setelahnya.
 
 Bila bentuk datanya berubah, server menyimpan salinan sebelum memperbaruinya, misalnya `workspace.v1.sqlite`. Untuk kembali ke versi lama: hentikan server, pindahkan `workspace.sqlite` beserta `workspace.sqlite-wal` dan `-shm` bila ada, ganti dengan salinan itu, jalankan program yang lama, lalu hapus data situs di setiap perangkat karena aplikasi lama tidak dapat membukanya. Yang ditulis setelah pembaruan tidak ada di salinan itu.
 
