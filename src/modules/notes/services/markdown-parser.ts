@@ -1,10 +1,12 @@
 import MarkdownIt from "markdown-it";
 import { alignOrderedLists } from "./list-indent";
+import { pairLeftoverStrong } from "./strong-pairs";
 
 // HTML di dalam Markdown diizinkan karena melewati skema yang sama dengan impor HTML.
 const markdown = new MarkdownIt({ html: true, linkify: true });
 // Hanya alamat dengan protokol yang menjadi tautan; "catatan.id" tetap teks.
 markdown.linkify.set({ fuzzyLink: false, fuzzyEmail: false });
+markdown.inline.ruler2.after("balance_pairs", "leftover_strong", pairLeftoverStrong);
 
 type BlockState = Parameters<Parameters<typeof markdown.block.ruler.push>[1]>[0];
 

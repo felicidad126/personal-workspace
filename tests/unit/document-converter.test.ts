@@ -252,6 +252,47 @@ describe("impor", () => {
     );
   });
 
+  it("menjadikan judul tingkat 4 sampai 6 sebagai judul tingkat 3", () => {
+    const { content } = importMarkdown("#### Satu `dua`\n\n###### Tiga");
+
+    expect(content).toEqual(
+      doc(
+        {
+          type: "heading",
+          attrs: { level: 3 },
+          content: [text("Satu "), text("dua", "code")],
+        },
+        { type: "heading", attrs: { level: 3 }, content: [text("Tiga")] },
+      ),
+    );
+  });
+
+  /** Tulisan tebal ditandai kurung siku agar mudah dibaca. */
+  const strongIn = (source: string): string =>
+    (importMarkdown(source).content.content?.[0]?.content ?? [])
+      .map(({ text: value = "", marks }) =>
+        marks?.some(({ type }) => type === "bold") ? `[${value}]` : value,
+      )
+      .join("");
+
+  it.each([
+    ["**PIC (**@budi**) sejak Mei**", "[PIC (]@budi[) sejak Mei]"],
+    ["**PIC saat ini (**@budi**)** punya akses", "[PIC saat ini (]@budi[)] punya akses"],
+    ["**Cadangan:** @Budi Santoso**.** Lalu", "[Cadangan:] @Budi Santoso[.] Lalu"],
+    ["**A (**@b**) c (**@d**) e**", "[A (]@b[) c (@d) e]"],
+  ])("melanjutkan tulisan tebal yang diputus sebutan orang: %s", (source, expected) => {
+    expect(strongIn(source)).toBe(expected);
+  });
+
+  it.each([
+    ["Rp5.000**, lalu Rp3.000**.", "Rp5.000**, lalu Rp3.000**."],
+    ["f(**kwargs), g(**opts)", "f(**kwargs), g(**opts)"],
+    ["**Catatan** 5** dan 3**.", "[Catatan] 5** dan 3**."],
+    ["**a** b**, _c** d_", "[a] b**, c** d"],
+  ])("membiarkan `**` yang bukan tulisan tebal: %s", (source, expected) => {
+    expect(strongIn(source)).toBe(expected);
+  });
+
   it("membagi daftar yang sebagian butirnya bercentang", () => {
     const { content } = importMarkdown("- biasa\n- [X] beres\n- [x](https://a.id)\n");
 

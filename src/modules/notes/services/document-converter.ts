@@ -65,6 +65,7 @@ export function importHtml(
   body.querySelectorAll<HTMLInputElement>("input[type=checkbox]").forEach(markTask);
   body.querySelectorAll("ul, ol").forEach(separateTasks);
   body.querySelectorAll("details").forEach(wrapDetails);
+  body.querySelectorAll("h4, h5, h6").forEach(raiseHeading);
 
   const heading = body.firstElementChild;
   const hasTitleHeading = heading?.tagName === "H1";
@@ -198,6 +199,13 @@ function markTask(input: HTMLInputElement): void {
   }
   item.dataset.checked = String(input.checked);
   input.remove();
+}
+
+/** Catatan mengenal tiga tingkat judul. Tanpa ini, judul yang lebih kecil menjadi teks biasa. */
+function raiseHeading(element: Element): void {
+  const heading = element.ownerDocument.createElement("h3");
+  heading.append(...element.childNodes);
+  element.replaceWith(heading);
 }
 
 /** Daftar yang hanya sebagian butirnya bercentang dibagi menjadi beberapa daftar. */

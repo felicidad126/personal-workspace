@@ -606,5 +606,6 @@ TypeScript ditahan di 6.0 karena `typescript-eslint` 8 belum mendukung versi 7.
 | 74 | Diagram SVG tidak diimpor, tetapi disebutkan di hasil impor (2026-12-26) | SVG dapat membawa skrip; membersihkannya membutuhkan sanitizer tersendiri |
 | 75 | Isi daftar bernomor yang menjorok 2 spasi tetap dianggap anaknya saat impor (2026-12-27) | Docmost menulisnya begitu, sedangkan Markdown butuh selebar nomornya. Tanpa ini anak daftarnya terlepas dan nomornya bergeser |
 | 76 | Pengaturan menampilkan commit yang dibangun, di samping nomor versi (2026-12-27) | Nomor versi hanya berganti saat rilis, sehingga tidak menunjukkan apakah perangkat sudah memakai pembaruan terakhir. Akibatnya setiap commit menghasilkan versi baru, juga yang hanya mengubah dokumentasi |
+| 77 | Judul tingkat 4–6 diimpor sebagai tingkat 3, dan `**` yang diputus sebutan orang tetap menjadi tulisan tebal (2026-12-27) | Ditemukan dengan membandingkan ekspor space Docmost sungguhan dengan hasil impornya. Tanpa ini judul kecil menjadi teks biasa dan `**` tampil di tengah kalimat |
 
 Perubahan berikutnya ditambahkan sebagai baris baru dengan tanggal; baris lama tidak dihapus.
