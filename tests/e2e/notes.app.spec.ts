@@ -607,6 +607,25 @@ test("lampiran yang tidak dipakai dapat dibersihkan dari Settings", async ({ pag
   expect(await readStore(page, "attachments")).toHaveLength(1);
 });
 
+test("judul tidak dapat digulir walaupun hurufnya lebih tinggi daripada barisnya", async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1280, height: 400 });
+  await createNote(page, "Rencana kerja");
+  await page.keyboard.type("baris");
+  for (let line = 0; line < 12; line += 1) await page.keyboard.press("Enter");
+  await titleOf(page).focus();
+  // Seperti Segoe UI di Windows, yang memunculkan kotak gulir di judul satu baris.
+  await titleOf(page).evaluate((title) => {
+    title.style.lineHeight = "0.8";
+  });
+  const top = async () => (await titleOf(page).boundingBox())?.y ?? 0;
+  const before = await top();
+  await titleOf(page).hover();
+  await page.mouse.wheel(0, 100);
+  await expect.poll(top).toBeLessThan(before);
+});
+
 test.describe("layar 360 px", () => {
   test.use({ viewport: { width: 360, height: 740 }, hasTouch: true, isMobile: true });
 

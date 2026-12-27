@@ -122,6 +122,11 @@
     /* Tanpa dukungan ini, judul panjang digulung di dalam satu baris. */
     field-sizing: content;
 
+    /* Huruf Segoe UI di Windows lebih tinggi daripada barisnya, sehingga muncul kotak gulir. */
+    @supports (field-sizing: content) {
+      overflow: hidden;
+    }
+
     &::placeholder {
       color: var(--color-text-muted);
       opacity: 1;
