@@ -75,6 +75,18 @@ describe("dua perangkat", () => {
     expect([...a.errors, ...b.errors]).toEqual([]);
   });
 
+  it("menghapus data pertama di perangkat yang bergabung saat server masih kosong", async () => {
+    const { a, b } = await twoDevices();
+    const note = await a.notes.create({ title: "Pertama" });
+    await a.sync.syncNow();
+    await b.sync.syncNow();
+    await b.notes.delete(note.id);
+    await b.sync.syncNow();
+    await a.sync.syncNow();
+    expect(await titlesOf(a)).toEqual([]);
+    expect(await contentsOf(a)).toEqual(await contentsOf(b));
+  });
+
   it("tidak mengirim apa pun bila tidak ada yang berubah", async () => {
     const { a, b } = await twoDevices();
     await a.notes.create({ title: "Satu" });
@@ -694,8 +706,11 @@ describe("acak", () => {
           await attempt(notes.update(note.id, { pinned: !note.pinned }));
         } else if (kind === 7) {
           await Promise.all(running);
-          const tree = new PageTree(await notes.list());
-          for (const { content } of [note, ...tree.descendantsOf(note.id)]) {
+          const pages = await notes.list();
+          // Bukan isi `note`, yang bisa sudah berubah selama sinkronisasi di atas.
+          const removed = pages.filter(({ id }) => id === note.id);
+          removed.push(...new PageTree(pages).descendantsOf(note.id));
+          for (const { content } of removed) {
             for (const text of plainTextOf(content).match(/[nt]\d+\./g) ?? []) {
               deleted.add(text);
             }

@@ -91,7 +91,11 @@ export class SyncDatabase {
     return Number(row?.seq ?? 0);
   }
 
-  /** Perubahan setelah `since` yang bukan berasal dari `device`. */
+  /**
+   * Perubahan setelah `since` yang bukan berasal dari `device`, termasuk penghapusan.
+   * `since` 0 belum tentu perangkat baru: ia bisa bergabung saat server ini masih kosong,
+   * lalu mengirim data yang kemudian dihapus perangkat lain.
+   */
   pull(since: number, device: string): PullReply {
     const rows = this.#db
       .prepare(
@@ -106,8 +110,6 @@ export class SyncDatabase {
         const last = changes.at(-1)?.seq ?? since;
         return { serverId: this.serverId, seq: last, changes, hasMore: true };
       }
-      // Perangkat baru tidak perlu mengetahui yang sudah dihapus sebelum ia ada.
-      if (row === null && since === 0) continue;
       changes.push({ store, key, seq, row: parseRow(row) });
       length += row?.length ?? 0;
     }

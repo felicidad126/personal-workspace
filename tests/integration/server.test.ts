@@ -218,8 +218,8 @@ describe("perubahan", () => {
     expect((await phone.pull(1)).changes).toEqual([
       { store: "tasks", key: row.id, seq: 2, row: null },
     ]);
-    // Perangkat baru tidak perlu tahu.
-    expect((await signedIn(server).pull()).changes).toEqual([]);
+    // `since` 0 juga dipakai perangkat yang bergabung saat server masih kosong.
+    expect((await phone.pull()).changes).toMatchObject([{ key: row.id, row: null }]);
   });
 
   it("menolak perubahan atas versi lama dan memberi versi terbarunya", async () => {
