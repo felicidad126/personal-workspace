@@ -48,7 +48,7 @@ export class TaskService {
     return tasks.sort((a, b) => a.position - b.position || a.createdAt - b.createdAt);
   }
 
-  /** Task baru berada di urutan terakhir. Subtask mengikuti project parent-nya. */
+  /** Task baru berada di urutan terakhir. Subtask mengikuti proyek parent-nya. */
   async create(input: NewTask): Promise<Task> {
     const { transactions, tasks, workspaceId } = this.#deps;
     const task = await transactions.run(STORES, async (tx) => {
@@ -92,7 +92,7 @@ export class TaskService {
       const patched = applyPatch(current, fields);
       const movesProject = patched.projectId !== current.projectId;
       if (movesProject && current.parentTaskId) {
-        throw new ValidationError("Subtask mengikuti project parent-nya");
+        throw new ValidationError("Subtask mengikuti proyek parent-nya");
       }
       await tasks.update(
         status ? withStatus(patched, status, this.#clock()) : patched,

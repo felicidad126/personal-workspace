@@ -197,7 +197,7 @@ export function mountNotesPage(root: HTMLElement, deps: NotesPageDeps): Unmount 
     const visible = filterNotes(all, { view, tag });
     if (visible.length > 0) {
       return html`
-        <ul class="note-list">
+        <ul class="note-list card">
           ${repeat(visible, ({ id }) => id, listItem)}
         </ul>
       `;
@@ -217,7 +217,7 @@ export function mountNotesPage(root: HTMLElement, deps: NotesPageDeps): Unmount 
     const tags = new Set(state.notes?.flatMap((note) => note.tags));
     if (state.tag) tags.add(state.tag);
     return html`
-      <div class="page">
+      <div class="page page-wide">
         ${pageHeader("Catatan")} ${createControls}
         ${
           state.importing === undefined

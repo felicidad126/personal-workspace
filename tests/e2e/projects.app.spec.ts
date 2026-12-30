@@ -20,29 +20,29 @@ import {
   test,
 } from "./support";
 
-const formOf = (page: Page) => page.getByRole("dialog", { name: /^(Project baru|Ubah)/ });
+const formOf = (page: Page) => page.getByRole("dialog", { name: /^(Proyek baru|Ubah)/ });
 const nameOf = (page: Page) => page.getByRole("textbox", { name: "Nama" });
 const projectLinks = (page: Page) => page.locator(".note-item a");
-const projectSelect = (page: Page) => page.getByRole("combobox", { name: "Project" });
+const projectSelect = (page: Page) => page.getByRole("combobox", { name: "Proyek" });
 const readProjects = async (page: Page) =>
   (await readStore(page, "projects")) as Project[];
 
 async function openProjects(page: Page): Promise<void> {
   await page.goto("/#/projects");
-  await expect(headingOf(page)).toHaveText("Project");
+  await expect(headingOf(page)).toHaveText("Proyek");
 }
 
 test("project dapat dibuat, diubah, dan bertahan setelah refresh", async ({ page }) => {
   await openProjects(page);
-  await expect(page.getByText("Belum ada project")).toBeVisible();
-  await page.getByRole("button", { name: "Project baru" }).click();
+  await expect(page.getByText("Belum ada proyek")).toBeVisible();
+  await page.getByRole("button", { name: "Proyek baru" }).click();
   await expect(nameOf(page)).toBeFocused();
   await nameOf(page).fill("  Renovasi rumah ");
   await page.getByLabel("Deskripsi").fill("Dapur dulu,\nlalu kamar.");
   await page.getByLabel("Tanggal mulai").fill("2030-01-05");
   await page.getByLabel("Tenggat").fill("2030-03-01");
   await page.getByRole("radio", { name: "Hijau" }).check();
-  await page.getByRole("button", { name: "Buat project" }).click();
+  await page.getByRole("button", { name: "Buat proyek" }).click();
 
   await expect(headingOf(page)).toHaveText("Renovasi rumah");
   await expect(page).toHaveTitle("Renovasi rumah · Personal Workspace");
@@ -52,7 +52,7 @@ test("project dapat dibuat, diubah, dan bertahan setelah refresh", async ({ page
   await expect(page.getByRole("main")).toContainText("Tenggat 1 Mar 2030");
   await expect(page.getByText("Dapur dulu,\nlalu kamar.")).toBeVisible();
 
-  await chooseFromMenu(page, "Tindakan untuk project ini", "Ubah…");
+  await chooseFromMenu(page, "Tindakan untuk proyek ini", "Ubah…");
   await expect(nameOf(page)).toHaveValue("Renovasi rumah");
   await expect(page.getByLabel("Deskripsi")).toHaveValue("Dapur dulu,\nlalu kamar.");
   await expect(page.getByLabel("Tenggat")).toHaveValue("2030-03-01");
@@ -81,20 +81,20 @@ test("form menjelaskan isian yang salah dan tidak hilang bila gagal disimpan", a
   page,
 }) => {
   await openProjects(page);
-  await page.getByRole("button", { name: "Project baru" }).click();
-  const submit = page.getByRole("button", { name: "Buat project" });
+  await page.getByRole("button", { name: "Proyek baru" }).click();
+  const submit = page.getByRole("button", { name: "Buat proyek" });
 
   await submit.click();
-  await expect(page.getByText("Isi nama project.")).toBeVisible();
+  await expect(page.getByText("Isi nama proyek.")).toBeVisible();
   await expect(nameOf(page)).toBeFocused();
   await expect(nameOf(page)).toHaveAttribute("aria-invalid", "true");
-  await expect(nameOf(page)).toHaveAccessibleDescription("Isi nama project.");
+  await expect(nameOf(page)).toHaveAccessibleDescription("Isi nama proyek.");
 
   await nameOf(page).fill("Kebun");
   await page.getByLabel("Tanggal mulai").fill("2030-02-02");
   await page.getByLabel("Tenggat").fill("2030-02-01");
   await submit.click();
-  await expect(page.getByText("Isi nama project.")).toBeHidden();
+  await expect(page.getByText("Isi nama proyek.")).toBeHidden();
   await expect(page.getByLabel("Tenggat")).toBeFocused();
   await expect(page.getByLabel("Tenggat")).toHaveAccessibleDescription(
     "Tenggat tidak boleh sebelum tanggal mulai.",
@@ -102,7 +102,7 @@ test("form menjelaskan isian yang salah dan tidak hilang bila gagal disimpan", a
   expect(await readProjects(page)).toHaveLength(0);
 
   await page.getByLabel("Tenggat").fill("2030-02-02");
-  // Project baru ditulis dengan `add`, bukan `put`.
+  // Proyek baru ditulis dengan `add`, bukan `put`.
   await page.evaluate(() => {
     // eslint-disable-next-line @typescript-eslint/unbound-method -- dipulihkan di bawah
     const original = IDBObjectStore.prototype.add;
@@ -126,7 +126,7 @@ test("daftar memisahkan arsip dan menghitung tugas yang belum selesai", async ({
   await addTasks(page, ["Genteng", "Talang"]);
   await checkboxOf(page, "Talang").click();
   await expectTasks(page, ["Genteng"]);
-  await page.getByRole("link", { name: "Semua project" }).click();
+  await page.getByRole("link", { name: "Semua proyek" }).click();
   await expect(projectLinks(page)).toHaveText(["atap", "Zebra"]);
   const items = page.locator(".note-item");
   await expect(items.first()).toContainText("1 tugas terbuka");
@@ -137,8 +137,8 @@ test("daftar memisahkan arsip dan menghitung tugas yang belum selesai", async ({
   // Project arsip tidak lagi ditawarkan, tetapi tugasnya tetap menunjuk ke sana.
   await openTasks(page);
   await expect(projectSelect(page).locator("option")).toHaveText([
-    "Semua project",
-    "Tanpa project",
+    "Semua proyek",
+    "Tanpa proyek",
     "Zebra",
   ]);
   await expect(page.getByRole("link", { name: "atap" })).toBeVisible();
@@ -156,7 +156,7 @@ test("halaman project menampilkan tugas dan catatannya", async ({ page }) => {
   await createNote(page, "Ukuran kamar");
   await expectSaved(page);
   await createProject(page, "Renovasi");
-  await expect(page.getByText("Belum ada catatan di project ini.")).toBeVisible();
+  await expect(page.getByText("Belum ada catatan di proyek ini.")).toBeVisible();
   await addTasks(page, ["Beli cat"]);
   const [project] = await readProjects(page);
   const [task] = (await readStore(page, "tasks")) as Task[];
@@ -172,13 +172,13 @@ test("halaman project menampilkan tugas dan catatannya", async ({ page }) => {
   await page.keyboard.type("Warna dinding");
   await expect(projectSelect(page).locator("option:checked")).toHaveText("Renovasi");
   await expectSaved(page);
-  await page.getByRole("link", { name: "Buka project" }).click();
+  await page.getByRole("link", { name: "Buka proyek" }).click();
   await expect(headingOf(page)).toHaveText("Renovasi");
   await page.reload();
   await expect(notes.getByRole("link")).toHaveText(["Warna dinding", "Ukuran kamar"]);
   await expectTasks(page, ["Beli cat"]);
 
-  await chooseFromMenu(notes, "Tindakan untuk Warna dinding", "Keluarkan dari project");
+  await chooseFromMenu(notes, "Tindakan untuk Warna dinding", "Keluarkan dari proyek");
   await expect(notes.getByRole("link")).toHaveText(["Ukuran kamar"]);
 });
 
@@ -193,8 +193,8 @@ test("menghapus project hanya melepas tugas dan catatannya", async ({ page }) =>
 
   await chooseFromMenu(page, "Tindakan untuk Renovasi", "Hapus…");
   await expect(page.getByText(/Tugas dan catatannya tetap ada/)).toBeVisible();
-  await page.getByRole("button", { name: "Hapus project" }).click();
-  await expect(page.getByText("Belum ada project")).toBeVisible();
+  await page.getByRole("button", { name: "Hapus proyek" }).click();
+  await expect(page.getByText("Belum ada proyek")).toBeVisible();
   await expect(headingOf(page)).toBeFocused();
 
   const [task] = (await readStore(page, "tasks")) as Task[];
@@ -209,18 +209,18 @@ test("menghapus project hanya melepas tugas dan catatannya", async ({ page }) =>
 
 test("menghapus dari halamannya kembali ke daftar project", async ({ page }) => {
   await createProject(page, "Sementara");
-  await chooseFromMenu(page, "Tindakan untuk project ini", "Hapus…");
-  await page.getByRole("button", { name: "Hapus project" }).click();
-  await expect(headingOf(page)).toHaveText("Project");
-  await expect(page.getByText("Belum ada project")).toBeVisible();
+  await chooseFromMenu(page, "Tindakan untuk proyek ini", "Hapus…");
+  await page.getByRole("button", { name: "Hapus proyek" }).click();
+  await expect(headingOf(page)).toHaveText("Proyek");
+  await expect(page.getByText("Belum ada proyek")).toBeVisible();
 });
 
 test("alamat project yang tidak ada dijelaskan", async ({ page }) => {
   await page.goto("/#/projects/tidak-ada");
-  await expect(headingOf(page)).toHaveText("Project tidak ditemukan");
-  await expect(page).toHaveTitle("Project tidak ditemukan · Personal Workspace");
-  await page.getByRole("link", { name: "Semua project" }).click();
-  await expect(headingOf(page)).toHaveText("Project");
+  await expect(headingOf(page)).toHaveText("Proyek tidak ditemukan");
+  await expect(page).toHaveTitle("Proyek tidak ditemukan · Personal Workspace");
+  await page.getByRole("link", { name: "Semua proyek" }).click();
+  await expect(headingOf(page)).toHaveText("Proyek");
 });
 
 test("catatan dapat dipindah project dan memiliki tugas terkait", async ({ page }) => {
@@ -241,8 +241,8 @@ test("catatan dapat dipindah project dan memiliki tugas terkait", async ({ page 
   await checkboxOf(page, "Kirim gambar").click();
   await expect(checkboxOf(page, "Kirim gambar")).toBeChecked();
 
-  await projectSelect(page).selectOption("Tanpa project");
-  await expect(page.getByRole("link", { name: "Buka project" })).toBeHidden();
+  await projectSelect(page).selectOption("Tanpa proyek");
+  await expect(page.getByRole("link", { name: "Buka proyek" })).toBeHidden();
   await expect
     .poll(async () => (await readStore(page, "pages"))[0])
     .not.toHaveProperty("projectId");
@@ -259,9 +259,9 @@ test("mengedit catatan tidak terganggu saat project dan tugasnya berubah", async
   const other = await context.newPage();
   await openProjects(other);
   await chooseFromMenu(other, "Tindakan untuk Renovasi", "Hapus…");
-  await other.getByRole("button", { name: "Hapus project" }).click();
+  await other.getByRole("button", { name: "Hapus proyek" }).click();
 
-  await expect(projectSelect(page).locator("option:checked")).toHaveText("Tanpa project");
+  await expect(projectSelect(page).locator("option:checked")).toHaveText("Tanpa proyek");
   await titleOf(page).fill("Rapat besar");
   await expectSaved(page);
   await expect(page.getByText("Catatan ini diubah di tab lain")).toBeHidden();
@@ -275,21 +275,21 @@ test("tab lain mengikuti perubahan project", async ({ page, context }) => {
 
   await addTasks(page, ["Beli cat"]);
   await expectTasks(other, ["Beli cat"]);
-  await chooseFromMenu(page, "Tindakan untuk project ini", "Ubah…");
+  await chooseFromMenu(page, "Tindakan untuk proyek ini", "Ubah…");
   await nameOf(page).fill("Renovasi dapur");
   await page.keyboard.press("Enter");
   await expect(headingOf(other)).toHaveText("Renovasi dapur");
 
   await openProjects(page);
   await chooseFromMenu(page, "Tindakan untuk Renovasi dapur", "Hapus…");
-  await page.getByRole("button", { name: "Hapus project" }).click();
-  await expect(headingOf(other)).toHaveText("Project tidak ditemukan");
+  await page.getByRole("button", { name: "Hapus proyek" }).click();
+  await expect(headingOf(other)).toHaveText("Proyek tidak ditemukan");
 });
 
 test("perubahan project yang gagal disimpan tidak menutup form", async ({ page }) => {
   await createProject(page, "Renovasi");
   await breakSaving(page, "projects");
-  await chooseFromMenu(page, "Tindakan untuk project ini", "Ubah…");
+  await chooseFromMenu(page, "Tindakan untuk proyek ini", "Ubah…");
   await nameOf(page).fill("Renovasi dapur");
   await page.getByRole("button", { name: "Simpan perubahan" }).click();
   await expect(formOf(page).getByRole("alert")).toContainText("gagal diakses");
@@ -302,12 +302,12 @@ test("perubahan project yang gagal disimpan tidak menutup form", async ({ page }
 
 test("project dapat dibuat hanya dengan keyboard", async ({ page }) => {
   await openProjects(page);
-  await page.getByRole("button", { name: "Project baru" }).focus();
+  await page.getByRole("button", { name: "Proyek baru" }).focus();
   await page.keyboard.press("Enter");
   await expect(nameOf(page)).toBeFocused();
   await page.keyboard.press("Escape");
   await expect(formOf(page)).toBeHidden();
-  await expect(page.getByRole("button", { name: "Project baru" })).toBeFocused();
+  await expect(page.getByRole("button", { name: "Proyek baru" })).toBeFocused();
 
   await page.keyboard.press("Enter");
   await expect(nameOf(page)).toBeFocused();
@@ -324,14 +324,14 @@ test.describe("layar 360 px", () => {
   test("daftar, form, dan halaman project tidak meluber", async ({ page }) => {
     const long = "Pertanggungjawabanpelaksanaananggarandepartemen2026";
     await openProjects(page);
-    await page.getByRole("button", { name: "Project baru" }).click();
+    await page.getByRole("button", { name: "Proyek baru" }).click();
     expect(await overflowOf(page)).toBe(0);
     await nameOf(page).fill(long);
     await page.getByLabel("Deskripsi").fill(`${long}${long}`);
     await page.getByLabel("Tanggal mulai").fill("2030-01-05");
     await page.getByLabel("Tenggat").fill("2030-03-01");
     await page.getByRole("radio", { name: "Biru" }).check();
-    await page.getByRole("button", { name: "Buat project" }).click();
+    await page.getByRole("button", { name: "Buat proyek" }).click();
     await expect(headingOf(page)).toHaveText(long);
     await addTasks(page, [long]);
     expect(await overflowOf(page)).toBe(0);

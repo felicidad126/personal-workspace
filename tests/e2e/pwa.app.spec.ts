@@ -23,7 +23,7 @@ test.use({ serviceWorkers: "allow" });
 /** Membuka aplikasi dan menunggu sampai semua filenya tersimpan. */
 async function visit(page: Page, url: string): Promise<void> {
   await page.goto(url);
-  await expect(headingOf(page)).toHaveText("Dasbor");
+  await expect(headingOf(page)).toHaveText("Hari ini");
   await page.evaluate(async () => {
     await navigator.serviceWorker.ready;
   });
@@ -62,8 +62,8 @@ test.describe("tanpa internet", () => {
     await expect(titleOf(other)).toHaveValue("Resep rendang");
 
     for (const [path, heading] of [
-      ["", "Dasbor"],
-      ["#/databases", "Database"],
+      ["", "Hari ini"],
+      ["#/databases", "Tabel"],
       ["#/search?q=lengkuas", "Cari"],
       ["#/settings", "Pengaturan"],
     ] as const) {

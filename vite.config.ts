@@ -29,9 +29,9 @@ const CONTENT_SECURITY_POLICY = {
 
 /** Aplikasi yang disajikan `server/` menyimpan datanya di sana juga. */
 const SERVER_DESCRIPTION =
-  "Catatan, tugas, project, dan database pribadi yang tersimpan di server sendiri.";
+  "Catatan, tugas, proyek, dan tabel pribadi yang tersimpan di server sendiri.";
 const DEVICE_DESCRIPTION =
-  "Catatan, tugas, project, dan database pribadi yang tersimpan di perangkat ini.";
+  "Catatan, tugas, proyek, dan tabel pribadi yang tersimpan di perangkat ini.";
 
 /** Dev server menyisipkan skrip dan gaya sendiri, jadi kebijakannya hanya untuk build. */
 function contentSecurityPolicy(isServer: boolean): Plugin {

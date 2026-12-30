@@ -228,7 +228,7 @@ for (const slowdown of [1, 4]) {
     }
 
     await page.goto("/");
-    await expect(headingOf(page)).toHaveText("Dasbor");
+    await expect(headingOf(page)).toHaveText("Hari ini");
     const { note, database } = await page.evaluate(seed, DATASET);
     await page.close();
 
@@ -290,7 +290,7 @@ for (const slowdown of [1, 4]) {
         ["Buka satu catatan", `#/notes/${note}`, ".ProseMirror p", ""],
         ["Buka Tugas", "#/tasks", "main .task-title", ""],
         ["Buka tabel 2.000 baris", `#/databases/${database}`, "[data-row]", ""],
-        ["Buka Dasbor", "#/", ".dashboard-columns", ""],
+        ["Buka Hari ini", "#/", ".dashboard-columns", ""],
       ] as const) {
         record(name, await measure(tab, { hash }, selector, text));
       }

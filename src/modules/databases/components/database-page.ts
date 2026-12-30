@@ -33,9 +33,9 @@ export interface DatabasePageDeps extends DatabaseUiDeps {
 }
 
 const HEADINGS: Record<DatabasePageState["phase"], string> = {
-  loading: "Memuat database",
+  loading: "Memuat tabel",
   ready: "",
-  missing: "Database tidak ditemukan",
+  missing: "Tabel tidak ditemukan",
 };
 
 export function mountDatabasePage(
@@ -161,7 +161,7 @@ export function mountDatabasePage(
   }: DatabasePageState): TemplateResult => html`
     <div class="page database-page">
       <div class="note-bar">
-        <a class="back-link" href="#/databases">${backIcon} Semua database</a>
+        <a class="back-link" href="#/databases">${backIcon} Semua tabel</a>
         ${
           loaded
             ? html`
@@ -171,7 +171,7 @@ export function mountDatabasePage(
                     className: "icon-button",
                     content: html`
                       ${moreIcon}
-                      <span class="visually-hidden">Tindakan untuk database ini</span>
+                      <span class="visually-hidden">Tindakan untuk tabel ini</span>
                     `,
                     items: databaseMenuItems(loaded.database, {
                       databases,
@@ -193,7 +193,7 @@ export function mountDatabasePage(
         >
           ${loaded?.database.name ?? HEADINGS[phase]}
         </h1>
-        ${phase === "missing" ? html`<p>Database ini mungkin sudah dihapus.</p>` : nothing}
+        ${phase === "missing" ? html`<p>Tabel ini mungkin sudah dihapus.</p>` : nothing}
       </header>
       ${
         loaded

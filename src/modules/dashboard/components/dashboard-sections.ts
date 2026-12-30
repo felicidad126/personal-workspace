@@ -20,7 +20,7 @@ export function dashboardSections(
     return emptyState({
       title: "Belum ada yang dirangkum",
       description:
-        "Tulis tugas atau catatan pertama di atas. Tugas yang punya tenggat, project aktif, dan catatan terbaru akan tampil di sini.",
+        "Tulis tugas atau catatan pertama di atas. Tugas yang punya tenggat, proyek aktif, dan catatan terbaru akan tampil di sini.",
     });
   }
 
@@ -37,8 +37,14 @@ export function dashboardSections(
     });
 
   return html`
+    <ul class="stat-list" aria-label="Ringkasan tugas">
+      ${stat("Terlambat", agenda.overdue.length, agenda.overdue.length > 0)}
+      ${stat("Hari ini", agenda.today.length)}
+      ${stat("7 hari ke depan", agenda.upcoming.length)}
+      ${stat("Tugas lain", otherOpenTasks)}
+    </ul>
     <div class="dashboard-columns">
-      <div class="dashboard-column">
+      <div class="card">
         ${
           agenda.overdue.length > 0
             ? taskSection("dashboard-overdue", "Terlambat", agenda.overdue, "")
@@ -59,7 +65,7 @@ export function dashboardSections(
         ${
           otherOpenTasks > 0
             ? html`
-                <p>
+                <p class="card-note">
                   <a href="#/tasks">
                     ${otherOpenTasks} tugas lain belum selesai, tanpa tenggat dalam 7 hari
                   </a>
@@ -71,12 +77,13 @@ export function dashboardSections(
       <div class="dashboard-column">
         ${section({
           id: "dashboard-projects",
-          title: "Project aktif",
+          title: "Proyek aktif",
           items: projects.map((entry) => ({ ...entry, id: entry.project.id })),
-          emptyText: "Belum ada project aktif.",
+          emptyText: "Belum ada proyek aktif.",
           listClass: "note-list",
           row: (entry) => projectRow(entry, today),
-          seeAll: { href: "#/projects", label: "Lihat semua di Project" },
+          seeAll: { href: "#/projects", label: "Lihat semua di Proyek" },
+          isCard: true,
         })}
         ${section({
           id: "dashboard-notes",
@@ -85,6 +92,7 @@ export function dashboardSections(
           emptyText: "Belum ada catatan.",
           listClass: "note-list",
           row: noteRow,
+          isCard: true,
         })}
       </div>
     </div>
@@ -101,14 +109,29 @@ interface SectionProps<T> {
   row: (item: T) => TemplateResult;
   /** Tempat melihat sisanya, bila `items` bisa lebih panjang dari yang ditampilkan. */
   seeAll?: { href: string; label: string };
+  /** Berdiri sendiri sebagai kartu, bukan bagian dari kartu yang lebih besar. */
+  isCard?: boolean;
 }
 
+/** Angka ringkas di atas rinciannya. `isAlert` menandai yang perlu segera ditangani. */
+const stat = (label: string, value: number, isAlert = false): TemplateResult => html`
+  <li>
+    <a class="stat card" href="#/tasks" ?data-alert=${isAlert}>
+      <span class="stat-label">${label}</span>
+      <span class="stat-value">${value}</span>
+    </a>
+  </li>
+`;
+
 function section<T extends { id: ID }>(props: SectionProps<T>): TemplateResult {
-  const { id, title, items, emptyText, listClass, row, seeAll } = props;
+  const { id, title, items, emptyText, listClass, row, seeAll, isCard = false } = props;
   const hidden = items.length - MAX_ROWS;
   return html`
-    <section class="section" aria-labelledby=${id}>
-      <h2 id=${id}>${title}</h2>
+    <section class=${isCard ? "card card-section" : "card-section"} aria-labelledby=${id}>
+      <div class="card-header">
+        <h2 id=${id}>${title}</h2>
+        ${items.length > 0 ? html`<span class="count">${items.length}</span>` : nothing}
+      </div>
       ${
         items.length > 0
           ? html`
@@ -116,11 +139,15 @@ function section<T extends { id: ID }>(props: SectionProps<T>): TemplateResult {
                 ${repeat(items.slice(0, MAX_ROWS), (item) => item.id, row)}
               </ul>
             `
-          : html`<p class="dashboard-empty">${emptyText}</p>`
+          : html`<p class="card-note">${emptyText}</p>`
       }
       ${
         seeAll && hidden > 0
-          ? html`<p><a href=${seeAll.href}>${seeAll.label} (${items.length})</a></p>`
+          ? html`
+              <p class="card-note">
+                <a href=${seeAll.href}>${seeAll.label} (${items.length})</a>
+              </p>
+            `
           : nothing
       }
     </section>
@@ -155,6 +182,16 @@ const projectRow = (
       <span class="color-dot" data-color=${color ?? nothing}></span>
       <div class="note-summary">
         <a href="#/projects/${id}">${name}</a>
+        ${
+          totalTasks > 0
+            ? html`<progress
+                class="meter"
+                aria-hidden="true"
+                max=${totalTasks}
+                value=${totalTasks - openTasks}
+              ></progress>`
+            : nothing
+        }
         <p class="note-meta">
           <span>${describeProgress(openTasks, totalTasks)}</span>
           ${

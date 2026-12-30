@@ -67,12 +67,30 @@
     justify-content: space-between;
     gap: var(--space-2);
     min-block-size: 3.5rem;
-    padding-inline-start: var(--space-3);
+    padding-inline-start: var(--space-1);
+  }
+
+  .brand-mark {
+    display: grid;
+    flex: none;
+    place-items: center;
+    inline-size: 1.5rem;
+    block-size: 1.5rem;
+    border-radius: var(--radius-sm);
+    background: var(--color-accent);
+    color: var(--color-on-accent);
+    font-size: 0.6875rem;
+    font-weight: 600;
+    letter-spacing: 0.02em;
+  }
+
+  .sidebar-header .workspace-name {
+    flex: 1;
   }
 
   .nav-list {
     display: grid;
-    gap: var(--space-1);
+    gap: 2px;
     margin: 0;
     padding: 0;
     list-style: none;
@@ -81,22 +99,28 @@
       display: flex;
       align-items: center;
       gap: var(--space-3);
-      min-block-size: 2.75rem;
+      min-block-size: 2.5rem;
       padding-inline: var(--space-3);
       border-radius: var(--radius-sm);
       color: var(--color-text);
+      font-weight: 500;
       text-decoration: none;
+
+      @media (pointer: coarse) {
+        min-block-size: 2.75rem;
+      }
 
       .icon {
         color: var(--color-text-muted);
       }
 
       &:hover {
-        background: var(--color-accent-soft);
+        background: var(--color-bg);
       }
 
       &[aria-current="page"] {
         background: var(--color-accent-soft);
+        color: var(--color-accent-hover);
         font-weight: 600;
 
         .icon {
@@ -111,14 +135,18 @@
     align-items: center;
     gap: var(--space-3);
     inline-size: 100%;
-    min-block-size: 2.75rem;
-    margin-block-end: var(--space-2);
+    min-block-size: 2.5rem;
+    margin-block-end: var(--space-3);
     padding-inline: var(--space-3);
     border: 1px solid var(--color-border-strong);
     border-radius: var(--radius-sm);
     background: none;
-    color: var(--color-text);
+    color: var(--color-text-muted);
     cursor: pointer;
+
+    @media (pointer: coarse) {
+      min-block-size: 2.75rem;
+    }
 
     .icon {
       color: var(--color-text-muted);
@@ -132,7 +160,8 @@
     }
 
     &:hover {
-      background: var(--color-accent-soft);
+      background: var(--color-bg);
+      color: var(--color-text);
     }
   }
 
@@ -214,7 +243,7 @@
 
     .shell:not([data-collapsed]) {
       display: grid;
-      grid-template-columns: 16rem 1fr;
+      grid-template-columns: 17.5rem 1fr;
 
       .shell-main {
         --sticky-top: 0;
@@ -232,16 +261,28 @@
     .sidebar {
       position: sticky;
       inset-block-start: 0;
+      display: flex;
+      flex-direction: column;
       box-sizing: border-box;
       block-size: 100dvh;
-      padding: 0 var(--space-2) var(--space-4);
+      padding: 0 var(--space-3) var(--space-3);
       border-inline-end: 1px solid var(--color-border);
       background: var(--color-surface);
       overflow-y: auto;
 
-      .connection-note:has(span) {
-        padding: var(--space-4) var(--space-3);
+      > * {
+        flex: none;
       }
+
+      .connection-note:has(span) {
+        padding: var(--space-3);
+      }
+    }
+
+    /* Tetap di dasar sidebar, juga saat daftar halamannya pendek. */
+    .sidebar-end {
+      margin-block-start: auto;
+      padding-block-start: var(--space-4);
     }
   }
 

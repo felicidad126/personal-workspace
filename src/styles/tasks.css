@@ -15,12 +15,34 @@
     }
   }
 
+  /* Isian tugas baru dan filternya sebaris selama layarnya cukup lebar. */
+  @media (width >= 64rem) {
+    .task-section:has(> .filters) {
+      grid-template-columns: minmax(0, 1fr) auto;
+
+      > :not(.task-add, .filters) {
+        grid-column: 1 / -1;
+      }
+    }
+  }
+
   .task-group {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+
+    > .task-list > .task {
+      padding-inline: var(--space-1);
+    }
+
     summary {
       display: flex;
       align-items: center;
       gap: var(--space-2);
       min-block-size: 2.75rem;
+      padding-inline: var(--space-3);
+      border-radius: var(--radius-md);
+      font-size: var(--text-sm);
       font-weight: 600;
       cursor: pointer;
 
@@ -100,16 +122,21 @@
     cursor: inherit;
   }
 
+  /* Keterangan tugas sejajar dengan judulnya selama muat, dan turun baris bila tidak. */
   .task-body {
-    display: grid;
+    display: flex;
     flex: 1;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0 var(--space-3);
     min-inline-size: 0;
     padding-block: var(--space-2);
   }
 
   .task-title {
     box-sizing: border-box;
-    inline-size: 100%;
+    flex: 1 1 14rem;
+    min-inline-size: 0;
     min-block-size: 1.75rem;
     padding: 0.125rem var(--space-1);
     border: 0;
@@ -138,6 +165,7 @@
   .task-meta {
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0 var(--space-3);
     padding-inline: var(--space-1);
     color: var(--color-text-muted);
@@ -150,15 +178,26 @@
     }
   }
 
-  [data-overdue],
-  [data-priority="urgent"] {
+  [data-overdue] {
     color: var(--color-danger);
     font-weight: 600;
   }
 
-  [data-priority="high"] {
-    color: var(--color-text);
+  /* Warna hanya untuk yang perlu diperhatikan; prioritas rendah tetap teks biasa. */
+  :is([data-priority="urgent"], [data-priority="high"]) {
+    padding-inline: var(--space-2);
+    border-radius: 999px;
     font-weight: 600;
+  }
+
+  [data-priority="urgent"] {
+    background: var(--color-danger-soft);
+    color: var(--color-danger);
+  }
+
+  [data-priority="high"] {
+    background: var(--color-warning-soft);
+    color: var(--color-warning);
   }
 
   /* Di layar sempit, detail tetap terjangkau lewat menu. */

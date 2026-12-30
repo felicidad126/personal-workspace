@@ -23,22 +23,22 @@ const openSection = async (page: Page, name: string) => {
 };
 
 /** Satu cerita utuh, dari kunjungan pertama sampai pindah perangkat tanpa internet. */
-test("catatan, tugas, project, dan database tetap utuh sampai di perangkat lain", async ({
+test("catatan, tugas, proyek, dan tabel tetap utuh sampai di perangkat lain", async ({
   page,
   site,
   openProfile,
 }) => {
   await test.step("kunjungan pertama", async () => {
     await page.goto(site.url);
-    await expect(headingOf(page)).toHaveText("Dasbor");
+    await expect(headingOf(page)).toHaveText("Hari ini");
     await expect(page.getByText("Belum ada yang dirangkum")).toBeVisible();
   });
 
   await test.step("project dengan tugas", async () => {
-    await openSection(page, "Project");
-    await page.getByRole("button", { name: "Project baru" }).click();
+    await openSection(page, "Proyek");
+    await page.getByRole("button", { name: "Proyek baru" }).click();
     await page.getByRole("textbox", { name: "Nama" }).fill("Renovasi");
-    await page.getByRole("button", { name: "Buat project" }).click();
+    await page.getByRole("button", { name: "Buat proyek" }).click();
     await expect(headingOf(page)).toHaveText("Renovasi");
     await addTasks(page, ["Beli cat", "Ukur dinding"]);
     await checkboxOf(page, "Ukur dinding").click();
@@ -59,10 +59,10 @@ test("catatan, tugas, project, dan database tetap utuh sampai di perangkat lain"
   });
 
   await test.step("database dengan satu baris", async () => {
-    await openSection(page, "Database");
-    await page.getByRole("button", { name: "Database baru" }).click();
+    await openSection(page, "Tabel");
+    await page.getByRole("button", { name: "Tabel baru" }).click();
     await page.getByRole("textbox", { name: "Nama" }).fill("Belanja");
-    await page.getByRole("button", { name: "Buat database" }).click();
+    await page.getByRole("button", { name: "Buat tabel" }).click();
     await expect(headingOf(page)).toHaveText("Belanja");
     await page.getByRole("button", { name: "Tambah baris" }).click();
     await expect(page.locator("#cell-editor")).toBeFocused();
@@ -100,7 +100,7 @@ test("catatan, tugas, project, dan database tetap utuh sampai di perangkat lain"
     const dialog = other.getByRole("dialog");
     await dialog.getByRole("button", { name: "Pulihkan data" }).click();
     await expect(dialog).toContainText(
-      "1 catatan, 2 tugas, 1 project, 1 database, 1 baris database, 1 lampiran",
+      "1 catatan, 2 tugas, 1 proyek, 1 tabel, 1 baris tabel, 1 lampiran",
     );
     await dialog.getByRole("button", { name: "Selesai" }).click();
     await expect(other.locator('[data-section="app"]')).toContainText(
@@ -128,7 +128,7 @@ test("catatan, tugas, project, dan database tetap utuh sampai di perangkat lain"
     await other.reload();
     await expect(editorOf(other)).toContainText("Keramik putih tulang dan biru");
 
-    await openSection(other, "Database");
+    await openSection(other, "Tabel");
     await other.getByRole("link", { name: /Belanja/ }).click();
     await expect(cellAt(other, 0, 0)).toHaveText("Kuas besar");
     await openSection(other, "Tugas");

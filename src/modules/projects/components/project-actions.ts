@@ -53,9 +53,9 @@ export const projectMenuItems = (
       danger: true,
       onSelect: () => {
         confirmAction({
-          title: "Hapus project ini?",
-          message: `“${name}” akan dihapus permanen. Tugas dan catatannya tetap ada, hanya tidak lagi berada di project ini.`,
-          confirmLabel: "Hapus project",
+          title: "Hapus proyek ini?",
+          message: `“${name}” akan dihapus permanen. Tugas dan catatannya tetap ada, hanya tidak lagi berada di proyek ini.`,
+          confirmLabel: "Hapus proyek",
         })
           .then(async (confirmed) => {
             if (!confirmed) return;

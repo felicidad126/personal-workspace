@@ -2,11 +2,11 @@ import { expect, type Page } from "@playwright/test";
 import { test } from "./support";
 
 const PATHS: Record<string, string> = {
-  Dasbor: "",
+  "Hari ini": "",
   Catatan: "notes",
   Tugas: "tasks",
-  Project: "projects",
-  Database: "databases",
+  Proyek: "projects",
+  Tabel: "databases",
   Pengaturan: "settings",
 };
 const PAGES = Object.keys(PATHS);
@@ -31,20 +31,20 @@ test("semua halaman dapat dibuka lewat URL dan lewat sidebar", async ({ page }) 
   }
 
   await page.goBack();
-  await expect(heading(page)).toHaveText("Database");
+  await expect(heading(page)).toHaveText("Tabel");
 });
 
 test("alamat yang tidak dikenal mengarahkan kembali ke Dashboard", async ({ page }) => {
   await page.goto("/#/tidak-ada");
   await expect(heading(page)).toHaveText("Halaman tidak ditemukan");
 
-  await page.getByRole("link", { name: "Buka Dasbor" }).click();
-  await expect(heading(page)).toHaveText("Dasbor");
+  await page.getByRole("link", { name: "Buka Hari ini" }).click();
+  await expect(heading(page)).toHaveText("Hari ini");
 });
 
 test("navigasi dapat dilakukan hanya dengan keyboard", async ({ page }) => {
   await page.goto("/");
-  await expect(heading(page)).toHaveText("Dasbor");
+  await expect(heading(page)).toHaveText("Hari ini");
 
   await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Langsung ke konten" })).toBeFocused();
@@ -53,9 +53,9 @@ test("navigasi dapat dilakukan hanya dengan keyboard", async ({ page }) => {
   await expect(page).toHaveURL(/\/$/);
 
   await page.reload();
-  await expect(heading(page)).toHaveText("Dasbor");
-  // Skip link, tombol sidebar, Cari, Dashboard, Notes.
-  for (let press = 0; press < 5; press++) await page.keyboard.press("Tab");
+  await expect(heading(page)).toHaveText("Hari ini");
+  // Skip link, tombol sidebar, Cari, Hari ini, Tugas, Catatan.
+  for (let press = 0; press < 6; press++) await page.keyboard.press("Tab");
   await expect(page.getByRole("link", { name: "Catatan", exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(heading(page)).toHaveText("Catatan");

@@ -2,6 +2,7 @@ import { html, nothing, type TemplateResult } from "lit-html";
 import type { ID } from "@/core/types";
 import type { NoteService } from "@/modules/notes";
 import type { TaskService } from "@/modules/tasks";
+import { plusIcon } from "@/shared/components/icons";
 
 export interface Captured {
   kind: "task" | "note";
@@ -66,29 +67,33 @@ export function createQuickCapture(
         void capture(event.currentTarget as HTMLFormElement, "task");
       }}
     >
-      <label class="field">
-        <span>Tangkap cepat</span>
-        <input
-          id="capture-title"
-          class="input"
-          type="text"
-          maxlength="500"
-          placeholder="Tulis tugas atau judul catatan"
-          autocomplete="off"
-          enterkeyhint="done"
-        />
-      </label>
-      <div class="button-row">
-        <button class="button" data-variant="primary" type="submit">Tambah tugas</button>
-        <button
-          class="button"
-          type="button"
-          @click=${({ currentTarget }: Event) => {
-            void capture((currentTarget as HTMLButtonElement).form, "note");
-          }}
-        >
-          Simpan sebagai catatan
-        </button>
+      <div class="capture-bar card">
+        <label class="capture-field">
+          <span class="visually-hidden">Tangkap cepat</span>
+          ${plusIcon}
+          <input
+            id="capture-title"
+            type="text"
+            maxlength="500"
+            placeholder="Tulis tugas atau judul catatan"
+            autocomplete="off"
+            enterkeyhint="done"
+          />
+        </label>
+        <div class="button-row">
+          <button class="button" data-variant="primary" type="submit">
+            Tambah tugas
+          </button>
+          <button
+            class="button"
+            type="button"
+            @click=${({ currentTarget }: Event) => {
+              void capture((currentTarget as HTMLButtonElement).form, "note");
+            }}
+          >
+            Simpan catatan
+          </button>
+        </div>
       </div>
       <div class="capture-result">
         <p role="status">${captured ? describe(captured) : nothing}</p>

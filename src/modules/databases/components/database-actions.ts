@@ -7,10 +7,10 @@ import { countOf } from "./database-ui";
 
 export const askDatabaseName = (current?: string): Promise<string | undefined> =>
   askText({
-    title: current === undefined ? "Database baru" : "Ganti nama database",
+    title: current === undefined ? "Tabel baru" : "Ganti nama tabel",
     label: "Nama",
     value: current ?? "",
-    confirmLabel: current === undefined ? "Buat database" : "Simpan nama",
+    confirmLabel: current === undefined ? "Buat tabel" : "Simpan nama",
     validate: validateDatabaseName,
   });
 
@@ -40,12 +40,12 @@ export const databaseMenuItems = (
     onSelect: () => {
       const count = recordCount();
       confirmAction({
-        title: "Hapus database ini?",
+        title: "Hapus tabel ini?",
         message:
           count > 0
             ? `“${name}” dan ${countOf(count, "barisnya")} akan dihapus permanen.`
             : `“${name}” akan dihapus permanen.`,
-        confirmLabel: "Hapus database",
+        confirmLabel: "Hapus tabel",
       })
         .then(async (confirmed) => {
           if (!confirmed) return;

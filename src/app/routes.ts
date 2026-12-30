@@ -14,7 +14,7 @@ export const NOT_FOUND: Omit<Route, "path"> = {
             "Halaman tidak ditemukan",
             "Alamat ini tidak mengarah ke halaman mana pun. Isinya mungkin sudah dihapus.",
           )}
-          <p><a href="#/">Buka Dasbor</a></p>
+          <p><a href="#/">Buka Hari ini</a></p>
         </div>
       `,
     ),

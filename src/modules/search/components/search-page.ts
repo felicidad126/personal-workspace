@@ -122,7 +122,7 @@ export function mountSearchPage(root: HTMLElement, deps: SearchPageDeps): Unmoun
     if (words.length === 0) {
       return html`
         <p class="field-hint">
-          Cari di judul, isi, dan tag catatan, serta di tugas dan project.
+          Cari di judul, isi, dan tag catatan, serta di tugas dan proyek.
         </p>
       `;
     }
@@ -138,7 +138,7 @@ export function mountSearchPage(root: HTMLElement, deps: SearchPageDeps): Unmoun
       });
     }
     return html`
-      <ul class="note-list">
+      <ul class="note-list card">
         ${repeat(
           hits,
           ({ id }) => id,

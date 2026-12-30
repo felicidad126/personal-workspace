@@ -15,13 +15,19 @@ export interface NavigationItem {
 }
 
 export const NAVIGATION: readonly NavigationItem[] = [
-  { path: "/", label: "Dasbor", icon: dashboardIcon },
-  { path: "/notes", label: "Catatan", icon: notesIcon },
+  { path: "/", label: "Hari ini", icon: dashboardIcon },
   { path: "/tasks", label: "Tugas", icon: tasksIcon },
-  { path: "/projects", label: "Project", icon: projectsIcon },
-  { path: "/databases", label: "Database", icon: databasesIcon },
-  { path: "/settings", label: "Pengaturan", icon: settingsIcon },
+  { path: "/notes", label: "Catatan", icon: notesIcon },
+  { path: "/projects", label: "Proyek", icon: projectsIcon },
+  { path: "/databases", label: "Tabel", icon: databasesIcon },
 ];
+
+/** Tampil terpisah di bagian bawah sidebar: jarang dibuka, dan bukan isi workspace. */
+export const SETTINGS_ITEM: NavigationItem = {
+  path: "/settings",
+  label: "Pengaturan",
+  icon: settingsIcon,
+};
 
 /** Halaman detail seperti `/notes/123` tetap menandai bagian induknya. */
 export const isCurrentSection = (item: NavigationItem, path: string): boolean =>

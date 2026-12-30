@@ -31,9 +31,9 @@ export function backupFileName(date: Date): string {
 export const COUNT_LABELS = {
   pages: "Catatan",
   tasks: "Tugas",
-  projects: "Project",
-  databases: "Database",
-  databaseRecords: "Baris database",
+  projects: "Proyek",
+  databases: "Tabel",
+  databaseRecords: "Baris tabel",
   attachments: "Lampiran",
 } as const satisfies Partial<Record<BackupStore, string>>;
 
@@ -53,8 +53,8 @@ const ISSUE_TEXTS: Record<IssueKind, string> = {
   "nested-subtask": "subtugas berada di bawah subtugas lain.",
   orphan: "data kehilangan induknya, jadi tidak tampil di mana pun.",
   "missing-file": "lampiran kehilangan isinya.",
-  "unowned-file": "file lampiran tidak dimiliki catatan atau project mana pun.",
-  "invalid-value": "isian database tidak cocok dengan kolomnya, jadi tampil kosong.",
+  "unowned-file": "file lampiran tidak dimiliki catatan atau proyek mana pun.",
+  "invalid-value": "isian tabel tidak cocok dengan kolomnya, jadi tampil kosong.",
   "invalid-record": "data tidak dapat dibaca.",
 };
 

@@ -37,7 +37,7 @@ const test = base.extend<{ server: WorkspaceServer; openDevice: () => Promise<Pa
       const page = await (await openProfile()).newPage();
       await page.goto(server.url);
       await signIn(page);
-      await expect(headingOf(page)).toHaveText("Dasbor");
+      await expect(headingOf(page)).toHaveText("Hari ini");
       return page;
     });
   },
@@ -86,9 +86,9 @@ test("halaman masuk menjelaskan kegagalan, lalu mengingat perangkatnya", async (
   await expect(passwordOf(page)).toHaveAttribute("type", "text");
 
   await signIn(page);
-  await expect(headingOf(page)).toHaveText("Dasbor");
+  await expect(headingOf(page)).toHaveText("Hari ini");
   await page.reload();
-  await expect(headingOf(page)).toHaveText("Dasbor");
+  await expect(headingOf(page)).toHaveText("Hari ini");
 });
 
 for (const [device, viewport] of [
@@ -110,7 +110,7 @@ for (const [device, viewport] of [
       await expectAccessible(page, "kata sandi salah");
 
       await signIn(page);
-      await expect(headingOf(page)).toHaveText("Dasbor");
+      await expect(headingOf(page)).toHaveText("Hari ini");
       const section = await settingsOf(page, server);
       await expect(section).toContainText("Tersinkron");
       await expectAccessible(page, "pengaturan");
@@ -314,7 +314,7 @@ test("ajakan memasang dan Pengaturan menyebut bahwa catatannya ada di server", a
   const page = await openDevice();
   await fakeStorage(page, { persisted: false, usage: 1 });
   await page.reload();
-  await expect(headingOf(page)).toHaveText("Dasbor");
+  await expect(headingOf(page)).toHaveText("Hari ini");
   await offerInstall(page);
   await expect(bannerOf(page)).toContainText("Catatan Anda tersimpan di server.");
   await expect(bannerOf(page)).not.toContainText("menghapus");

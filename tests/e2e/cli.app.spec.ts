@@ -67,7 +67,7 @@ test("mengubah aplikasi yang sedang terbuka, dan tampilannya langsung ikut", asy
   const url = baseURL ?? "";
   await cli("open", "--url", url);
   const page = await windowOf(folder, url);
-  await expect(headingOf(page)).toHaveText("Dasbor");
+  await expect(headingOf(page)).toHaveText("Hari ini");
 
   await page.goto(`${url}/#/tasks`);
   await expect(headingOf(page)).toHaveText("Tugas");

@@ -82,7 +82,7 @@ export class SchemaService {
     await this.#deps.transactions.run(STORES, async (tx) => {
       const database = await requireDatabase(this.#deps, databaseId, tx);
       if (database.properties.length === 1) {
-        throw new InputError("Database harus memiliki setidaknya satu kolom.");
+        throw new InputError("Tabel harus memiliki setidaknya satu kolom.");
       }
       const property = requireProperty(database, propertyId);
       await this.#migrate(database, property, undefined, tx);

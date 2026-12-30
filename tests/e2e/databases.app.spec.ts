@@ -72,11 +72,11 @@ test.describe("daftar database", () => {
     page,
   }) => {
     await page.goto("/#/databases");
-    await expect(page.getByText("Belum ada database")).toBeVisible();
-    await buttonOf(page, "Database baru").click();
-    await buttonOf(page, "Buat database").click();
+    await expect(page.getByText("Belum ada tabel")).toBeVisible();
+    await buttonOf(page, "Tabel baru").click();
+    await buttonOf(page, "Buat tabel").click();
     const name = page.getByRole("textbox", { name: "Nama" });
-    await expect(page.getByText("Isi nama database.")).toBeVisible();
+    await expect(page.getByText("Isi nama tabel.")).toBeVisible();
     await expect(name).toBeFocused();
     await expect(name).toHaveAttribute("aria-invalid", "true");
     await name.fill("  Inventaris ");
@@ -86,11 +86,12 @@ test.describe("daftar database", () => {
     await expect(page).toHaveTitle("Inventaris · Personal Workspace");
     await expectColumns(page, ["Nama"]);
     await expect(statusOf(page)).toContainText("Belum ada baris");
-    await expect(
-      page.getByRole("link", { name: "Database", exact: true }),
-    ).toHaveAttribute("aria-current", "page");
+    await expect(page.getByRole("link", { name: "Tabel", exact: true })).toHaveAttribute(
+      "aria-current",
+      "page",
+    );
 
-    await chooseFromMenu(page, "Tindakan untuk database ini", "Ganti nama…");
+    await chooseFromMenu(page, "Tindakan untuk tabel ini", "Ganti nama…");
     await expect(name).toHaveValue("Inventaris");
     await name.fill("Inventaris rumah");
     await buttonOf(page, "Simpan nama").click();
@@ -105,7 +106,7 @@ test.describe("daftar database", () => {
   }) => {
     await seedDatabase(page, { ...BOOKS, name: "Arsip" });
     await seedDatabase(page, BOOKS);
-    await page.getByRole("link", { name: "Semua database" }).click();
+    await page.getByRole("link", { name: "Semua tabel" }).click();
     const items = page.locator(".note-item");
     await expect(items).toHaveCount(2);
     await expect(items.nth(1)).toContainText("Buku");
@@ -113,13 +114,13 @@ test.describe("daftar database", () => {
     await expect(items.nth(1)).toContainText("4 kolom");
 
     await chooseFromMenu(page, "Tindakan untuk Arsip", "Hapus…");
-    const dialog = dialogOf(page, "Hapus database ini?");
+    const dialog = dialogOf(page, "Hapus tabel ini?");
     await expect(dialog).toContainText("“Arsip” dan 4 barisnya akan dihapus permanen.");
     await dialog.getByRole("button", { name: "Batal" }).click();
     await expect(items).toHaveCount(2);
 
     await chooseFromMenu(page, "Tindakan untuk Arsip", "Hapus…");
-    await buttonOf(page, "Hapus database").click();
+    await buttonOf(page, "Hapus tabel").click();
     await expect(items).toHaveCount(1);
     expect(await readStore(page, "databases")).toHaveLength(1);
     expect(await readRecords(page)).toHaveLength(4);
@@ -128,16 +129,16 @@ test.describe("daftar database", () => {
 
   test("menghapus dari halamannya kembali ke daftar", async ({ page }) => {
     const id = await seedDatabase(page, { ...BOOKS, rows: [] });
-    await chooseFromMenu(page, "Tindakan untuk database ini", "Hapus…");
-    await expect(dialogOf(page, "Hapus database ini?")).toContainText(
+    await chooseFromMenu(page, "Tindakan untuk tabel ini", "Hapus…");
+    await expect(dialogOf(page, "Hapus tabel ini?")).toContainText(
       "“Buku” akan dihapus permanen.",
     );
-    await buttonOf(page, "Hapus database").click();
-    await expect(headingOf(page)).toHaveText("Database");
-    await expect(page.getByText("Belum ada database")).toBeVisible();
+    await buttonOf(page, "Hapus tabel").click();
+    await expect(headingOf(page)).toHaveText("Tabel");
+    await expect(page.getByText("Belum ada tabel")).toBeVisible();
 
     await page.goto(`/#/databases/${id}`);
-    await expect(headingOf(page)).toHaveText("Database tidak ditemukan");
+    await expect(headingOf(page)).toHaveText("Tabel tidak ditemukan");
     await expect(page.getByRole("grid")).toHaveCount(0);
   });
 });

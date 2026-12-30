@@ -36,10 +36,10 @@ export const taskFilterControls = (
   return html`
     <search class="filters">
       ${select({
-        label: "Project",
+        label: "Proyek",
         options: [
-          { value: "", label: "Semua project" },
-          { value: NO_PROJECT, label: "Tanpa project" },
+          { value: "", label: "Semua proyek" },
+          { value: NO_PROJECT, label: "Tanpa proyek" },
           ...projectOptions(projects, project),
         ],
         value: project,

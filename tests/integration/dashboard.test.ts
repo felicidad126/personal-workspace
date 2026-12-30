@@ -141,7 +141,7 @@ describe("DashboardService", () => {
     expect(taskTitles.get(parent.id)).toBe("Cat dinding");
   });
 
-  it("menampilkan project aktif menurut tenggat, yang tanpa tenggat di akhir", async () => {
+  it("menampilkan proyek aktif menurut tenggat, yang tanpa tenggat di akhir", async () => {
     for (const project of [
       { name: "Zaitun" },
       { name: "Anggrek" },

@@ -11,7 +11,7 @@ import {
 import { openTaskPanel, type TaskUiDeps } from "@/modules/tasks";
 import { askText } from "@/shared/components/dialog";
 import { plusIcon } from "@/shared/components/icons";
-import { NAVIGATION } from "./navigation";
+import { NAVIGATION, SETTINGS_ITEM } from "./navigation";
 
 export interface PaletteDeps {
   search: SearchService;
@@ -113,11 +113,11 @@ function paletteCommands(
     create("create-note", "Buat catatan", "note baru tambah", async (title) => {
       goTo(`#/notes/${(await notes.create({ title })).id}`);
     }),
-    create("create-project", "Buat project", "proyek baru tambah", async (name) => {
+    create("create-project", "Buat proyek", "proyek baru tambah", async (name) => {
       const id = await createProject(projects, name);
       if (id) goTo(`#/projects/${id}`);
     }),
-    ...NAVIGATION.map(({ path, label, icon }) => ({
+    ...[...NAVIGATION, SETTINGS_ITEM].map(({ path, label, icon }) => ({
       id: `open${path.replace("/", "-")}`,
       label: `Buka ${label}`,
       keywords: PAGE_KEYWORDS[path] ?? "",
