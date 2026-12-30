@@ -31,12 +31,12 @@ const VIEWS: readonly { value: ProjectsView; label: string }[] = [
 
 const EMPTY_VIEWS: Record<ProjectsView, { title: string; description: string }> = {
   current: {
-    title: "Belum ada project",
-    description: "Project mengumpulkan tugas dan catatan untuk satu tujuan.",
+    title: "Belum ada proyek",
+    description: "Proyek mengumpulkan tugas dan catatan untuk satu tujuan.",
   },
   archived: {
     title: "Arsip kosong",
-    description: "Project yang diarsipkan tersimpan di sini dan dapat dipulihkan.",
+    description: "Proyek yang diarsipkan tersimpan di sini dan dapat dipulihkan.",
   },
 };
 
@@ -104,7 +104,7 @@ export function mountProjectsPage(
     const visible = all.filter(({ archived }) => archived === (view === "archived"));
     if (visible.length === 0) return emptyState(EMPTY_VIEWS[view]);
     return html`
-      <ul class="note-list">
+      <ul class="note-list card">
         ${repeat(
           visible,
           ({ id }) => id,
@@ -118,10 +118,10 @@ export function mountProjectsPage(
     root,
     store,
     (state) => html`
-      <div class="page">
-        ${pageHeader("Project")}
+      <div class="page page-wide">
+        ${pageHeader("Proyek")}
         <button class="button" data-variant="primary" type="button" @click=${create}>
-          Project baru
+          Proyek baru
         </button>
         <div class="filters">
           ${segmented({

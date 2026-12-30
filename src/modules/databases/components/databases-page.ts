@@ -57,13 +57,13 @@ export function mountDatabasesPage(
     if (!summaries) return nothing;
     if (summaries.length === 0) {
       return emptyState({
-        title: "Belum ada database",
+        title: "Belum ada tabel",
         description:
-          "Database adalah tabel dengan kolom yang Anda tentukan sendiri, misalnya daftar buku atau inventaris.",
+          "Tabel berisi kolom yang Anda tentukan sendiri, misalnya daftar buku atau inventaris.",
       });
     }
     return html`
-      <ul class="note-list">
+      <ul class="note-list card">
         ${repeat(summaries, ({ database }) => database.id, listItem)}
       </ul>
     `;
@@ -73,8 +73,8 @@ export function mountDatabasesPage(
     root,
     store,
     ({ summaries }) => html`
-      <div class="page">
-        ${pageHeader("Database")}
+      <div class="page page-wide">
+        ${pageHeader("Tabel")}
         <button
           class="button"
           data-variant="primary"
@@ -83,7 +83,7 @@ export function mountDatabasesPage(
             create().catch(onError);
           }}
         >
-          Database baru
+          Tabel baru
         </button>
         ${results(summaries)}
       </div>

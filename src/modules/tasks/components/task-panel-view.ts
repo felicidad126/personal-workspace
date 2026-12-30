@@ -78,9 +78,9 @@ export const taskPanelTemplate = (
         task.parentTaskId
           ? nothing
           : selectField({
-              label: "Project",
+              label: "Proyek",
               options: [
-                { value: "", label: "Tanpa project" },
+                { value: "", label: "Tanpa proyek" },
                 ...projectOptions(projects, task.projectId),
               ],
               value: task.projectId ?? "",

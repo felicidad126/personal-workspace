@@ -145,7 +145,7 @@ export function mountBackupSection<Days extends number>(
     (state) => html`
       <h2>Backup</h2>
       <p>
-        Satu file ZIP berisi semua catatan, tugas, project, database, lampiran, dan
+        Satu file ZIP berisi semua catatan, tugas, proyek, tabel, lampiran, dan
         pengaturan. Simpan di luar perangkat ini. File itu tidak dienkripsi, jadi siapa
         pun yang memilikinya dapat membaca isinya.
       </p>

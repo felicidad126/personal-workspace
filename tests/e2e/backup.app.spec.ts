@@ -138,7 +138,7 @@ test("backup dipulihkan utuh di profil browser kosong", async ({ page, openProfi
   await dialogOf(other).getByRole("button", { name: "Pulihkan data" }).click();
 
   await expect(dialogOf(other)).toContainText(
-    "1 catatan, 1 tugas, 1 project, 1 database, 2 baris database, 1 lampiran",
+    "1 catatan, 1 tugas, 1 proyek, 1 tabel, 2 baris tabel, 1 lampiran",
   );
   await expect(dialogOf(other)).toContainText("Tidak ada masalah");
   expect(await dump(other)).toEqual(expected);

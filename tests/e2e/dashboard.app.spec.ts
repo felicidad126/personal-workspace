@@ -27,7 +27,7 @@ const statusOf = (page: Page) => page.locator(".capture-result").getByRole("stat
 
 async function openDashboard(page: Page) {
   await page.goto("/#/");
-  await expect(headingOf(page)).toHaveText("Dasbor");
+  await expect(headingOf(page)).toHaveText("Hari ini");
 }
 
 /** Menangkap tugas di Dashboard lalu mengisi tenggatnya dari panel. */
@@ -78,7 +78,7 @@ test("tangkap cepat menyimpan catatan dan membiarkan isian siap dipakai", async 
 }) => {
   await openDashboard(page);
   await captureOf(page).fill("Ide hadiah");
-  await page.getByRole("button", { name: "Simpan sebagai catatan" }).click();
+  await page.getByRole("button", { name: "Simpan catatan" }).click();
   await expect(statusOf(page)).toHaveText("Catatan “Ide hadiah” disimpan.");
   await expect(captureOf(page)).toBeFocused();
   await expect(captureOf(page)).toHaveValue("");
@@ -101,7 +101,7 @@ test("teks yang gagal disimpan kembali ke isian", async ({ page }) => {
   await expect(statusOf(page)).toHaveText("Tugas “Beli semen” ditambahkan.");
 });
 
-test("project aktif dan catatan mengikuti perubahan dari tab lain", async ({
+test("proyek aktif dan catatan mengikuti perubahan dari tab lain", async ({
   page,
   context,
 }) => {
@@ -110,7 +110,7 @@ test("project aktif dan catatan mengikuti perubahan dari tab lain", async ({
   await createProject(other, "Renovasi");
   await addTasks(other, ["Ukur dinding", "Beli cat"]);
   await checkboxOf(other, "Ukur dinding").click();
-  await expect(sectionOf(page, "Project aktif")).toContainText(
+  await expect(sectionOf(page, "Proyek aktif")).toContainText(
     "1 dari 2 tugas belum selesai",
   );
 

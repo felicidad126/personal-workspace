@@ -177,8 +177,8 @@ describe("DatabaseService", () => {
   });
 
   it.each([
-    ["  ", "Isi nama database."],
-    ["a".repeat(201), "Nama database paling panjang 200 karakter."],
+    ["  ", "Isi nama tabel."],
+    ["a".repeat(201), "Nama tabel paling panjang 200 karakter."],
   ])("menolak nama yang tidak dapat dipakai", async (name, message) => {
     const { id } = await databases.create("Inventaris");
 
@@ -369,7 +369,7 @@ describe("SchemaService", () => {
     const { id, properties } = await databases.create("Inventaris");
 
     await expect(schema.remove(id, properties[0]?.id ?? "")).rejects.toThrow(
-      new InputError("Database harus memiliki setidaknya satu kolom."),
+      new InputError("Tabel harus memiliki setidaknya satu kolom."),
     );
     for (const attempt of [
       schema.change(id, crypto.randomUUID(), draft("A")),

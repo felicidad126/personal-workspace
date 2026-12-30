@@ -10,7 +10,12 @@ import {
 import { mountView, type Unmount } from "@/shared/view";
 import type { Banner, Banners } from "./banners";
 import type { ConnectionStatus } from "./connection";
-import { isCurrentSection, NAVIGATION } from "./navigation";
+import {
+  isCurrentSection,
+  NAVIGATION,
+  SETTINGS_ITEM,
+  type NavigationItem,
+} from "./navigation";
 import { focusHeading } from "./router";
 
 export interface ShellOptions {
@@ -42,9 +47,12 @@ interface ShellState {
 /** Batas lebar di `shell.css`; di bawahnya sidebar menjadi drawer. */
 const WIDE_LAYOUT = "(min-width: 48rem)";
 
-const navigationList = (path: string): TemplateResult => html`
+const navigationList = (
+  path: string,
+  items: readonly NavigationItem[] = NAVIGATION,
+): TemplateResult => html`
   <ul class="nav-list">
-    ${NAVIGATION.map(
+    ${items.map(
       (item) => html`
         <li>
           <a
@@ -92,6 +100,15 @@ const connectionNote = (text: string): TemplateResult => html`
     ${text ? html`${offlineIcon}<span>${text}</span>` : nothing}
   </div>
 `;
+
+/** Paling banyak dua huruf, dari awal dua kata pertama. */
+const initialsOf = (name: string): string =>
+  name
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((word) => String.fromCodePoint(word.codePointAt(0) ?? 32).trim())
+    .join("")
+    .toUpperCase();
 
 /** Layout tetap di sekeliling halaman: sidebar, drawer, bilah atas, dan banner. */
 export function mountShell(root: HTMLElement, options: ShellOptions): Shell {
@@ -147,6 +164,8 @@ export function mountShell(root: HTMLElement, options: ShellOptions): Shell {
     if (target === currentTarget || (target as Element).closest("a")) drawer().close();
   };
 
+  const initials = initialsOf(options.workspaceName);
+
   mountView(
     root,
     store,
@@ -155,6 +174,7 @@ export function mountShell(root: HTMLElement, options: ShellOptions): Shell {
       <div class="shell" ?data-collapsed=${collapsed}>
         <nav class="sidebar" id="sidebar" aria-label="Utama">
           <div class="sidebar-header">
+            <span class="brand-mark" aria-hidden="true">${initials}</span>
             <span class="workspace-name">${options.workspaceName}</span>
             <button
               class="icon-button sidebar-hide"
@@ -178,7 +198,10 @@ export function mountShell(root: HTMLElement, options: ShellOptions): Shell {
             ${searchIcon} Cari
             <kbd aria-hidden="true">${options.searchShortcut.label}</kbd>
           </button>
-          ${navigationList(path)} ${sidebarPages} ${connectionNote(connection)}
+          ${navigationList(path)} ${sidebarPages}
+          <div class="sidebar-end">
+            ${navigationList(path, [SETTINGS_ITEM])} ${connectionNote(connection)}
+          </div>
         </nav>
         <div class="shell-main">
           <header class="topbar">
@@ -235,7 +258,10 @@ export function mountShell(root: HTMLElement, options: ShellOptions): Shell {
               ${closeIcon}<span class="visually-hidden">Tutup menu</span>
             </button>
           </div>
-          <nav aria-label="Utama">${navigationList(path)} ${drawerPages}</nav>
+          <nav aria-label="Utama">
+            ${navigationList(path)} ${drawerPages}
+            ${navigationList(path, [SETTINGS_ITEM])}
+          </nav>
         </div>
       </dialog>
     `,

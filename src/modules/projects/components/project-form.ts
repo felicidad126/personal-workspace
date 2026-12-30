@@ -106,7 +106,7 @@ export function validate({
   dueDate,
 }: Pick<ProjectFormValues, "name" | "startDate" | "dueDate">): Problems {
   return {
-    ...(!name && { name: "Isi nama project." }),
+    ...(!name && { name: "Isi nama proyek." }),
     ...(startDate !== undefined &&
       dueDate !== undefined &&
       dueDate < startDate && {
@@ -121,7 +121,7 @@ const formTemplate = (
   problems: Problems,
   { submit, recheck, close }: FormActions,
 ): TemplateResult => html`
-  <h1>${project ? "Ubah project" : "Project baru"}</h1>
+  <h1>${project ? "Ubah proyek" : "Proyek baru"}</h1>
   <form novalidate @submit=${submit} @input=${recheck}>
     <div class="field">
       <label class="field">
@@ -191,7 +191,7 @@ ${project?.description ?? ""}</textarea>
         Batal
       </button>
       <button class="button" data-variant="primary" type="submit">
-        ${project ? "Simpan perubahan" : "Buat project"}
+        ${project ? "Simpan perubahan" : "Buat proyek"}
       </button>
     </div>
   </form>

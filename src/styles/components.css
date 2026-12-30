@@ -8,12 +8,74 @@
     white-space: nowrap;
   }
 
+  /*
+   * Rata kiri, tidak di tengah: judul halaman tetap di tempat yang sama saat berpindah
+   * halaman, selebar apa pun isinya.
+   */
   .page {
     display: grid;
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--space-6);
     max-inline-size: 45rem;
+    padding: var(--space-6) clamp(var(--space-4), 4vw, 2.5rem) var(--space-8);
+  }
+
+  /* Halaman berisi daftar dan angka memakai lebar layar; teks panjang tidak. */
+  .page-wide {
+    max-inline-size: 76rem;
+  }
+
+  /* Layar tanpa sidebar, seperti saat aplikasi baru dibuka. */
+  main.page {
     margin-inline: auto;
-    padding: var(--space-6) var(--space-4) var(--space-8);
+  }
+
+  .card {
+    border: 1px solid var(--color-border);
+    border-radius: var(--radius-md);
+    background: var(--color-surface);
+  }
+
+  /* Daftar yang berdiri sendiri sebagai kartu. */
+  ul.card > li {
+    padding-inline: var(--space-4);
+
+    &:first-child {
+      border-block-start: 0;
+    }
+  }
+
+  .card-section + .card-section {
+    border-block-start: 1px solid var(--color-border);
+  }
+
+  .card-header {
+    display: flex;
+    align-items: baseline;
+    gap: var(--space-2);
+    padding: var(--space-3) var(--space-4);
+
+    h2 {
+      font-size: var(--text-sm);
+      font-weight: 600;
+    }
+
+    > a {
+      margin-inline-start: auto;
+      font-size: var(--text-sm);
+    }
+  }
+
+  .card-note {
+    padding: var(--space-3) var(--space-4);
+    border-block-start: 1px solid var(--color-border);
+    color: var(--color-text-muted);
+    font-size: var(--text-sm);
+
+    .card-header + & {
+      padding-block-start: 0;
+      border-block-start: 0;
+    }
   }
 
   .page-header {

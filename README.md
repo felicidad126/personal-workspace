@@ -1,6 +1,6 @@
 # Personal Workspace
 
-Catatan, tugas, project, dan database dalam satu aplikasi yang berjalan sepenuhnya di browser. Data tersimpan di perangkat (IndexedDB), dan aplikasi tetap dapat dipakai saat offline.
+Catatan, tugas, proyek, dan tabel dalam satu aplikasi yang berjalan sepenuhnya di browser. Data tersimpan di perangkat (IndexedDB), dan aplikasi tetap dapat dipakai saat offline.
 
 Ada dua cara memakainya, dengan aplikasi yang sama:
 
@@ -87,7 +87,7 @@ cli-anything-personal-workspace undo
 
 ## Menyimpan di server sendiri
 
-Server menyimpan semua catatan, tugas, project, database, dan lampiran di satu folder, sekaligus menyajikan aplikasinya. Setiap perangkat tetap memegang salinannya sendiri: aplikasi terbuka tanpa menunggu jaringan, tetap dapat dipakai saat server tidak terjangkau, lalu mengirim perubahannya setelah tersambung lagi. Bila bagian yang sama dari satu catatan diubah di dua perangkat, kedua versinya disimpan.
+Server menyimpan semua catatan, tugas, proyek, tabel, dan lampiran di satu folder, sekaligus menyajikan aplikasinya. Setiap perangkat tetap memegang salinannya sendiri: aplikasi terbuka tanpa menunggu jaringan, tetap dapat dipakai saat server tidak terjangkau, lalu mengirim perubahannya setelah tersambung lagi. Bila bagian yang sama dari satu catatan diubah di dua perangkat, kedua versinya disimpan.
 
 ### Memasang
 

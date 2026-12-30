@@ -15,7 +15,7 @@ export function mountTasksPage(
   host.className = "task-section";
   const unmountPage = mountStatic(
     root,
-    html`<div class="page">${pageHeader("Tugas")} ${host}</div>`,
+    html`<div class="page page-wide">${pageHeader("Tugas")} ${host}</div>`,
   );
   const unmountList = mountTaskList(host, deps, {
     filter,

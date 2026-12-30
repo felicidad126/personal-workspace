@@ -26,6 +26,9 @@
     --color-on-accent: light-dark(#ffffff, #0b211e);
     --color-mark: light-dark(#fbe6a2, #5a4a12);
     --color-danger: light-dark(#b3261e, #ffb4ab);
+    --color-danger-soft: light-dark(#fbe9e7, #4a1f1b);
+    --color-warning: light-dark(#7a5200, #f2c66d);
+    --color-warning-soft: light-dark(#fbf0d5, #3d3112);
 
     /* Penanda project; kontrasnya minimal 3:1 terhadap --color-bg dan --color-surface. */
     --project-red: light-dark(#c9372c, #f87168);

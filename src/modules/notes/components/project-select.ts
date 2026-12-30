@@ -11,9 +11,9 @@ export const projectSelect = (
 ): TemplateResult => html`
   <div class="note-project">
     ${select({
-      label: "Project",
+      label: "Proyek",
       options: [
-        { value: "", label: "Tanpa project" },
+        { value: "", label: "Tanpa proyek" },
         ...projectOptions(projects, projectId),
       ],
       value: projectId ?? "",
@@ -21,6 +21,6 @@ export const projectSelect = (
         onChange(next || undefined);
       },
     })}
-    ${projectId ? html`<a href="#/projects/${projectId}">Buka project</a>` : nothing}
+    ${projectId ? html`<a href="#/projects/${projectId}">Buka proyek</a>` : nothing}
   </div>
 `;

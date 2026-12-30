@@ -259,9 +259,9 @@ export async function openTaskPanel(page: Page, title: string): Promise<void> {
 /** Membuat project lewat antarmuka dan membiarkan halamannya terbuka. */
 export async function createProject(page: Page, name: string): Promise<void> {
   await page.goto("/#/projects");
-  await page.getByRole("button", { name: "Project baru" }).click();
+  await page.getByRole("button", { name: "Proyek baru" }).click();
   await page.getByRole("textbox", { name: "Nama" }).fill(name);
-  await page.getByRole("button", { name: "Buat project" }).click();
+  await page.getByRole("button", { name: "Buat proyek" }).click();
   await expect(headingOf(page)).toHaveText(name);
 }
 
@@ -281,7 +281,7 @@ interface DatabaseSeed {
 /** Menulis database beserta barisnya langsung ke IndexedDB, lalu membuka halamannya. */
 export async function seedDatabase(page: Page, seed: DatabaseSeed): Promise<string> {
   await page.goto("/#/databases");
-  await expect(headingOf(page)).toHaveText("Database");
+  await expect(headingOf(page)).toHaveText("Tabel");
   const id = await page.evaluate(
     ({ name, columns, rows }) =>
       new Promise<string>((resolve, reject) => {

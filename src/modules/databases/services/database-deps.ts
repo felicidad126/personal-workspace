@@ -32,9 +32,9 @@ const NAME_LIMIT = 200;
 /** Mengembalikan pesan bila `name` belum dapat dipakai sebagai nama database. */
 export function validateDatabaseName(name: string): string | undefined {
   const { length } = name.trim();
-  if (length === 0) return "Isi nama database.";
+  if (length === 0) return "Isi nama tabel.";
   return length > NAME_LIMIT
-    ? `Nama database paling panjang ${NAME_LIMIT} karakter.`
+    ? `Nama tabel paling panjang ${NAME_LIMIT} karakter.`
     : undefined;
 }
 

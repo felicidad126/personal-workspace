@@ -22,15 +22,15 @@ const PROJECT = id(2);
 const DATABASE = id(30);
 
 const PAGES = [
-  ["/", "Dasbor"],
+  ["/", "Hari ini"],
   ["/notes", "Catatan"],
   [`/notes/${NOTE_WITH_FILES}`, undefined],
   [`/notes/${NOTE_WITH_ALL_BLOCKS}`, undefined],
   [`/notes/${NOTE_WITHIN}`, undefined],
   ["/tasks", "Tugas"],
-  ["/projects", "Project"],
+  ["/projects", "Proyek"],
   [`/projects/${PROJECT}`, "Renovasi"],
-  ["/databases", "Database"],
+  ["/databases", "Tabel"],
   [`/databases/${DATABASE}`, "Semua tipe"],
   ["/search?q=cat", "Cari"],
   ["/settings", "Pengaturan"],
@@ -127,8 +127,8 @@ for (const [device, viewport] of [
         await expect(titleOf(page)).toHaveValue("ekspor");
 
         await page.goto("/#/projects");
-        await page.getByRole("button", { name: "Project baru" }).click();
-        await page.getByRole("button", { name: "Buat project" }).click();
+        await page.getByRole("button", { name: "Proyek baru" }).click();
+        await page.getByRole("button", { name: "Buat proyek" }).click();
         await check("form project dengan kesalahan");
 
         await page.goto(`/#/databases/${DATABASE}`);

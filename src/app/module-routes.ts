@@ -85,7 +85,7 @@ export function createModuleRoutes(
   return [
     {
       path: "/",
-      title: "Dasbor",
+      title: "Hari ini",
       mount: (outlet) =>
         mountDashboardPage(outlet, { dashboard, notes, taskUi, events, onError }),
     },
@@ -132,12 +132,12 @@ export function createModuleRoutes(
     },
     {
       path: "/projects",
-      title: "Project",
+      title: "Proyek",
       mount: (outlet) => mountProjectsPage(outlet, projectUi, openProject),
     },
     {
       path: "/projects/:id",
-      title: "Project",
+      title: "Proyek",
       mount: (outlet, { id = "" }) =>
         mountProjectPage(outlet, id, {
           ...projectUi,
@@ -149,12 +149,12 @@ export function createModuleRoutes(
     },
     {
       path: "/databases",
-      title: "Database",
+      title: "Tabel",
       mount: (outlet) => mountDatabasesPage(outlet, databaseUi, openDatabase),
     },
     {
       path: "/databases/:id",
-      title: "Database",
+      title: "Tabel",
       mount: (outlet, { id = "" }) =>
         mountDatabasePage(outlet, id, {
           ...databaseUi,

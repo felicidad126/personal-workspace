@@ -6,7 +6,7 @@ import { highlight } from "../model/search-text";
 export const TYPE_LABELS: Record<SearchType, string> = {
   note: "Catatan",
   task: "Tugas",
-  project: "Project",
+  project: "Proyek",
 };
 
 export const TYPE_ICONS: Record<SearchType, TemplateResult> = {

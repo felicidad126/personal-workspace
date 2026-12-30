@@ -186,7 +186,7 @@ test("subtugas berada di bawah induknya dan terhapus bersamanya", async ({ page 
   await openTaskPanel(page, "Lapisi");
   await expect(panel.getByText("Subtugas dari “Cat kamar”")).toBeVisible();
   await expect(panel.getByLabel("Tambah subtugas")).toHaveCount(0);
-  await expect(panel.getByLabel("Project")).toHaveCount(0);
+  await expect(panel.getByLabel("Proyek")).toHaveCount(0);
   await closePanel(page);
 
   await chooseFromMenu(page, "Tindakan untuk Cat kamar", "Hapus…");
@@ -225,7 +225,7 @@ test("filter project dan prioritas berlaku untuk daftar dan tugas baru", async (
   await createProject(page, "Renovasi");
   await openTasks(page);
   await addTasks(page, ["Bebas"]);
-  const project = page.getByRole("combobox", { name: "Project" });
+  const project = page.getByRole("combobox", { name: "Proyek" });
   const priority = page.getByRole("combobox", { name: "Prioritas" });
 
   await project.selectOption("Renovasi");
@@ -246,9 +246,9 @@ test("filter project dan prioritas berlaku untuk daftar dan tugas baru", async (
   await expectTasks(page, ["Atap bocor"]);
 
   await priority.selectOption("Semua prioritas");
-  await project.selectOption("Tanpa project");
+  await project.selectOption("Tanpa proyek");
   await expectTasks(page, ["Bebas"]);
-  await project.selectOption("Semua project");
+  await project.selectOption("Semua proyek");
   await expectTasks(page, ["Bebas", "Atap bocor"]);
 });
 
@@ -542,7 +542,7 @@ test.describe("layar 360 px", () => {
     const long = "Pertanggungjawabanpelaksanaananggarandepartemen2026";
     await createProject(page, long);
     await openTasks(page);
-    await page.getByRole("combobox", { name: "Project" }).selectOption(long);
+    await page.getByRole("combobox", { name: "Proyek" }).selectOption(long);
     await addTasks(page, [`${long}${long}`, "Pendek"]);
     expect(await overflowOf(page)).toBe(0);
 

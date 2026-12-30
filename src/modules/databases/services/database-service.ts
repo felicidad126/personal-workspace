@@ -33,7 +33,7 @@ export class DatabaseService {
     return summaries.sort((a, b) => a.database.name.localeCompare(b.database.name, "id"));
   }
 
-  /** Database baru langsung memiliki satu kolom teks dan satu view tabel. */
+  /** Tabel baru langsung memiliki satu kolom teks dan satu view tabel. */
   async create(name: string): Promise<WorkspaceDatabase> {
     const { workspaceId, transactions, databases, views, events } = this.#deps;
     const accepted = acceptDatabaseName(name);

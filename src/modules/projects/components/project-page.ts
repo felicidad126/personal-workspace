@@ -22,9 +22,9 @@ interface ProjectPageState {
 }
 
 const HEADINGS: Record<ProjectPageState["phase"], string> = {
-  loading: "Memuat project",
+  loading: "Memuat proyek",
   ready: "",
-  missing: "Project tidak ditemukan",
+  missing: "Proyek tidak ditemukan",
 };
 
 export function mountProjectPage(
@@ -83,7 +83,7 @@ export function mountProjectPage(
         `,
         items: [
           {
-            label: "Keluarkan dari project",
+            label: "Keluarkan dari proyek",
             onSelect: run(() => sessions.update(note.id, { projectId: undefined })),
           },
         ],
@@ -100,7 +100,7 @@ export function mountProjectPage(
       >
         ${project ? html`${colorDot(project.color)} ${project.name}` : HEADINGS[phase]}
       </h1>
-      ${phase === "missing" ? html`<p>Project ini mungkin sudah dihapus.</p>` : nothing}
+      ${phase === "missing" ? html`<p>Proyek ini mungkin sudah dihapus.</p>` : nothing}
       ${project ? projectInfo(project) : nothing}
     </header>
   `;
@@ -125,7 +125,7 @@ export function mountProjectPage(
                 ${repeat(linked, (note) => note.id, noteItem)}
               </ul>
             `
-          : html`<p class="field-hint">Belum ada catatan di project ini.</p>`
+          : html`<p class="field-hint">Belum ada catatan di proyek ini.</p>`
       }
     </section>
   `;
@@ -134,9 +134,9 @@ export function mountProjectPage(
     root,
     store,
     (state) => html`
-      <div class="page">
+      <div class="page page-wide">
         <div class="note-bar">
-          <a class="back-link" href="#/projects">${backIcon} Semua project</a>
+          <a class="back-link" href="#/projects">${backIcon} Semua proyek</a>
           ${
             state.project
               ? html`
@@ -146,7 +146,7 @@ export function mountProjectPage(
                       className: "icon-button",
                       content: html`
                         ${moreIcon}
-                        <span class="visually-hidden">Tindakan untuk project ini</span>
+                        <span class="visually-hidden">Tindakan untuk proyek ini</span>
                       `,
                       items: projectMenuItems(state.project, projects, {
                         onError,

@@ -29,13 +29,13 @@ import { TaskService } from "@/modules/tasks";
 import { createSearchSources } from "./search-sources";
 
 export interface DataOptions {
-  /** Tempat isi lampiran, bila bukan hanya di database ini. */
+  /** Tempat isi lampiran, bila bukan hanya di tabel ini. */
   attachmentStore?: AttachmentStore;
   /** Harus selesai sebelum lampiran tanpa rujukan boleh dihapus. */
   beforeCleanup?: () => Promise<void>;
 }
 
-/** Workspace di database ini, yang dibuat bila belum ada. */
+/** Workspace di tabel ini, yang dibuat bila belum ada. */
 export const openWorkspace = (db: Database): Promise<Workspace> =>
   new WorkspaceService(
     new IdbTransactionRunner(db),
