@@ -14,6 +14,7 @@ import {
 import {
   arrange,
   summaryOf,
+  totalsOf,
   withValue,
 } from "@/modules/databases/components/loaded-database";
 import type { DatabaseView, ViewFilter } from "@/modules/databases/model/database-view";
@@ -183,6 +184,24 @@ describe("database yang dimuat", () => {
     );
   });
 
+  it("menjumlahkan kolom angka pada baris yang tampil saja", () => {
+    const priced = [
+      { id: "a", rev: 1, values: { judul: "Bumi", harga: 0.1 } },
+      { id: "b", rev: 1, values: { judul: "Awan", harga: 0.2 } },
+      { id: "c", rev: 1, values: { judul: "Batu" } },
+    ];
+    expect([...totalsOf(arrange(database, view(), priced))]).toEqual([["harga", 0.3]]);
+
+    const filters: ViewFilter[] = [
+      { propertyId: "judul", operator: "contains", value: "bu" },
+    ];
+    expect([...totalsOf(arrange(database, view({ filters }), priced))]).toEqual([
+      ["harga", 0.1],
+    ]);
+    // Kolom yang belum berisi angka tidak tampil sebagai 0.
+    expect(totalsOf(arrange(database, view(), priced.slice(2))).size).toBe(0);
+  });
+
   it("mengganti satu sel dan menata ulang tampilannya", () => {
     const sorts = [{ propertyId: "judul", direction: "asc" as const }];
     const loaded = arrange(database, view({ sorts }), rows);
@@ -251,6 +270,18 @@ describe("navigasi grid", () => {
     expect(document.activeElement).toBe(cell(1, 2).querySelector("input"));
     press(cell(1, 1), "ArrowUp");
     expect(document.activeElement).toBe(cell(0, 1).querySelector("button"));
+    press(cell(1, 1), "End", { ctrlKey: true });
+    expect(document.activeElement).toBe(cell(2, 2).querySelector("input"));
+  });
+
+  it("tidak berpindah ke baris jumlah di kaki tabel", () => {
+    table.insertAdjacentHTML(
+      "beforeend",
+      "<tfoot><tr><td></td><th>Jumlah</th><td>3</td></tr></tfoot>",
+    );
+    cell(2, 1).focus();
+    press(cell(2, 1), "ArrowDown");
+    expect(document.activeElement).toBe(cell(2, 1));
     press(cell(1, 1), "End", { ctrlKey: true });
     expect(document.activeElement).toBe(cell(2, 2).querySelector("input"));
   });

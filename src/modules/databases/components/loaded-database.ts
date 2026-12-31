@@ -53,3 +53,25 @@ export function summaryOf({ rows, visibleRows, view }: LoadedDatabase): string {
     ? `${visibleRows.length.toLocaleString("id-ID")} dari ${countOf(rows.length, "baris")} cocok dengan filter.`
     : countOf(rows.length, "baris");
 }
+
+/**
+ * Jumlah setiap kolom angka pada baris yang tampil, menurut ID kolomnya. Kolom yang
+ * belum berisi angka tidak ikut, agar tidak tampil sebagai 0.
+ */
+export function totalsOf({
+  visibleRows,
+  columns,
+}: Pick<LoadedDatabase, "visibleRows" | "columns">): ReadonlyMap<ID, number> {
+  const totals = new Map<ID, number>();
+  for (const { id, type } of columns) {
+    if (type !== "number") continue;
+    let sum: number | undefined;
+    for (const { values } of visibleRows) {
+      const value = values[id];
+      if (typeof value === "number") sum = (sum ?? 0) + value;
+    }
+    // Membuang galat pecahan biner: 0,1 + 0,2 tampil sebagai 0,3.
+    if (sum !== undefined) totals.set(id, Number(sum.toPrecision(15)));
+  }
+  return totals;
+}

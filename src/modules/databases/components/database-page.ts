@@ -14,7 +14,13 @@ import { databaseMenuItems } from "./database-actions";
 import type { DatabaseUiDeps } from "./database-ui";
 import { createGridController } from "./grid-controller";
 import { ensureEntry } from "./grid-navigation";
-import { arrange, summaryOf, withValue, type LoadedDatabase } from "./loaded-database";
+import {
+  arrange,
+  summaryOf,
+  withValue,
+  type LoadedDatabase,
+  totalsOf,
+} from "./loaded-database";
 import { openPropertyForm } from "./property-form";
 import { rowMenuItems } from "./row-menu";
 import { deleteProperty } from "./schema-confirm";
@@ -135,6 +141,7 @@ export function mountDatabasePage(
       {
         columns,
         rows: visibleRows,
+        totals: totalsOf(loaded),
         sorts: view.sorts,
         editing,
         rowMenu: (rowId) => {

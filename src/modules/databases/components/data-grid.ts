@@ -15,6 +15,8 @@ import { cellContent, formatValue } from "./database-ui";
 export interface DataGridProps {
   columns: readonly DatabaseProperty[];
   rows: readonly DatabaseRow[];
+  /** Jumlah kolom angka menurut ID kolomnya; baris jumlah tampil bila ada isinya. */
+  totals: ReadonlyMap<ID, number>;
   sorts: readonly ViewSort[];
   editing: EditingCell | undefined;
   columnMenu: (property: DatabaseProperty) => readonly MenuItem[];
@@ -38,7 +40,7 @@ export const cellId = (rowId: ID, propertyId: ID): string =>
  * lengkap karena CSS mengganti `display` elemen tabelnya.
  */
 export const dataGrid = (
-  { columns, rows, sorts, editing, columnMenu, rowMenu }: DataGridProps,
+  { columns, rows, totals, sorts, editing, columnMenu, rowMenu }: DataGridProps,
   listeners: GridListeners,
 ): TemplateResult => {
   // Definisi kolom dimuat ulang bersama datanya; isinya yang menentukan perubahan.
@@ -81,6 +83,13 @@ export const dataGrid = (
             },
           )}
         </tbody>
+        ${
+          totals.size > 0
+            ? guard([columnsKey, JSON.stringify([...totals])], () =>
+                totalsRow(columns, totals),
+              )
+            : nothing
+        }
       </table>
     </div>
   `;
@@ -140,6 +149,30 @@ const gridRow = (
       }),
     )}
   </tr>
+`;
+
+/** Hanya dibaca: panah tidak berpindah ke sini, lihat `grid-navigation.ts`. */
+const totalsRow = (
+  columns: readonly DatabaseProperty[],
+  totals: ReadonlyMap<ID, number>,
+): TemplateResult => html`
+  <tfoot role="rowgroup">
+    <tr role="row">
+      <td role="gridcell"></td>
+      ${columns.map((column, index) => {
+        const total = totals.get(column.id);
+        if (total !== undefined) {
+          return html`<td role="gridcell" data-type="number">
+            <span class="visually-hidden">Jumlah ${column.name}:</span>
+            ${formatValue("number", total)}
+          </td>`;
+        }
+        return index === 0
+          ? html`<th scope="row" role="rowheader">Jumlah</th>`
+          : html`<td role="gridcell" data-type=${column.type}></td>`;
+      })}
+    </tr>
+  </tfoot>
 `;
 
 /** Baris dikenali dari isi kolom pertamanya. */
