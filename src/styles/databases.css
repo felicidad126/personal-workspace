@@ -32,6 +32,12 @@
     background: var(--color-surface);
     /* Sel yang difokuskan tidak tertutup judul dan kolom yang menempel. */
     scroll-padding: 2.75rem 0 0 var(--first-column);
+
+    /* Baris jumlah menempel di dasar wadah. */
+    &:has(tfoot) {
+      scroll-padding-block-end: 2.75rem;
+    }
+
     overscroll-behavior-x: contain;
 
     @media (width < 48rem) {
@@ -53,7 +59,8 @@
   .data-table {
     &,
     thead,
-    tbody {
+    tbody,
+    tfoot {
       display: block;
     }
 
@@ -109,6 +116,29 @@
 
     tbody tr:last-child > * {
       border-block-end: 0;
+    }
+
+    /* Jumlahnya tetap terlihat di dasar wadah, seperti judul kolom di atasnya. */
+    tfoot {
+      position: sticky;
+      inset-block-end: 0;
+      z-index: 2;
+
+      :is(th, td) {
+        border-block-start: 1px solid var(--color-border);
+        border-block-end: 0;
+        background: var(--color-bg);
+        font-weight: 600;
+      }
+
+      [data-type="number"] {
+        font-variant-numeric: tabular-nums;
+        text-align: end;
+      }
+
+      th {
+        padding-inline: var(--space-3);
+      }
     }
 
     thead {

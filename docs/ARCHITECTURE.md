@@ -613,5 +613,6 @@ TypeScript ditahan di 6.0 karena `typescript-eslint` 8 belum mendukung versi 7.
 | 81 | Warna hanya untuk yang perlu diperhatikan: terlambat, prioritas mendesak, dan prioritas tinggi (2026-12-30) | Bila semua keterangan berwarna, tidak ada yang menonjol. Prioritas rendah dan sedang tetap teks biasa |
 | 82 | Tugas tetap dikelompokkan menurut status di halaman Tugas (2026-12-30) | Urutan di dalam kelompok diatur pengguna dengan Naikkan dan Turunkan; pengelompokan menurut tenggat sudah ada di Hari ini |
 | 83 | Pengaturan berada di dasar sidebar, terpisah dari isi workspace (2026-12-30) | Jarang dibuka, dan bukan tempat data berada |
+| 84 | Kaki tabel menjumlahkan kolom angka pada baris yang tampil, dan hanya dibaca (2026-12-31) | Jumlahnya mengikuti filter yang aktif, sama seperti barisnya. Panah tidak berpindah ke sana karena tidak ada yang dapat diubah, dan kolom tanpa angka tidak tampil sebagai 0 |
 
 Perubahan berikutnya ditambahkan sebagai baris baru dengan tanggal; baris lama tidak dihapus.

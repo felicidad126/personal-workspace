@@ -20,7 +20,9 @@ const cellAt = (
   row: number,
   column: number,
 ): HTMLTableCellElement | undefined => {
-  const cells = table.rows[clamp(row, table.rows.length)]?.cells;
+  // Baris jumlah di kaki tabel hanya dibaca, jadi tidak ikut dijelajahi.
+  const count = table.rows.length - (table.tFoot?.rows.length ?? 0);
+  const cells = table.rows[clamp(row, count)]?.cells;
   return cells?.[clamp(column, cells.length)];
 };
 
